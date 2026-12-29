@@ -1,0 +1,872 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מפוחית מקשיבה</title>
+<meta name="description" content="מנגנים במפוחית דיאטונית והאפליקציה מזהה איזה חור ובאיזה כיוון — נשיפה או שאיפה. עם תרגול וטיונר.">
+<meta name="theme-color" content="#1d2a3a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='20' width='56' height='24' rx='6' fill='%231d2a3a'/%3E%3Cg fill='%23f0b65a'%3E%3Crect x='10' y='28' width='6' height='8' rx='2'/%3E%3Crect x='20' y='28' width='6' height='8' rx='2'/%3E%3Crect x='30' y='28' width='6' height='8' rx='2'/%3E%3Crect x='40' y='28' width='6' height='8' rx='2'/%3E%3Crect x='50' y='28' width='4' height='8' rx='2'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f4f1ea; --card: #fffdf8; --ink: #1d2a3a; --muted: #6b7280; --line: #e3ddd0;
+  --blow: #e4572e; --blow-soft: rgba(228, 87, 46, .16);
+  --draw: #2f7de1; --draw-soft: rgba(47, 125, 225, .16);
+  --ok: #1f9d55; --accent: #1d2a3a; --accent-ink: #fff;
+  --metal1: #dfe3e8; --metal2: #aeb5bf; --hole: #2a2f37;
+  --r: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12161c; --card: #1b2129; --ink: #e8edf3; --muted: #9aa4b2; --line: #2c3440;
+    --blow: #ff7a4d; --blow-soft: rgba(255, 122, 77, .2);
+    --draw: #5ea2ff; --draw-soft: rgba(94, 162, 255, .2);
+    --ok: #3ccf7a; --accent: #f0b65a; --accent-ink: #1b1306;
+    --metal1: #5b636e; --metal2: #353b44; --hole: #0d1014;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 Heebo, system-ui, sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 12px 16px 48px; display: grid; gap: 14px; }
+h1, h2 { margin: 0; line-height: 1.2; }
+h2 { font-size: 1.05rem; margin-bottom: 10px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
+.small, .muted { color: var(--muted); font-size: .9rem; }
+button, select, input, textarea { font: inherit; color: inherit; }
+button { min-height: 44px; padding: 8px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); cursor: pointer; font-weight: 500; }
+button:hover { border-color: var(--muted); }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+button.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+select, input[type=number] { min-height: 44px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); }
+:focus-visible { outline: 3px solid var(--draw); outline-offset: 2px; }
+
+/* header */
+.top { max-width: 760px; margin: 0 auto; padding: 18px 16px 4px; display: flex; align-items: center; gap: 12px; }
+.top .logo { width: 46px; height: 46px; border-radius: 12px; background: var(--ink); display: grid; place-items: center; font-size: 24px; flex: none; }
+.top h1 { font-size: 1.45rem; font-weight: 800; }
+.top p { margin: 2px 0 0; color: var(--muted); font-size: .92rem; }
+
+/* controls */
+.controls { display: grid; gap: 12px; }
+.controls .row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+#mic { flex: 1 1 200px; font-size: 1.05rem; }
+.set { display: flex; align-items: center; gap: 8px; }
+.set input[type=range] { width: 110px; accent-color: var(--draw); }
+.msg { padding: 10px 12px; border-radius: 10px; background: var(--blow-soft); border: 1px solid var(--blow); }
+
+/* mode switch */
+.modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 5px; }
+.modes button { border: 0; background: transparent; }
+.modes button[aria-selected=true] { background: var(--ink); color: var(--bg); font-weight: 700; }
+
+/* harmonica */
+.harp { display: grid; gap: 4px; direction: ltr; }
+.harp .row { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+.harp .nl { text-align: center; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+.harp .lab.b .nl { color: var(--blow); }
+.harp .lab.d .nl { color: var(--draw); }
+.harp .body { background: linear-gradient(var(--metal1), var(--metal2)); padding: 8px 6px; border-radius: 12px; box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 2px 6px rgba(0,0,0,.15); }
+.hole { position: relative; height: 54px; border-radius: 7px; background: var(--hole); overflow: hidden; display: grid; place-items: center; outline: 0 solid transparent; }
+.hole b { position: relative; z-index: 2; color: #fff; font-size: 1rem; }
+.hole .up, .hole .dn { position: absolute; inset-inline: 0; height: 50%; transition: background .12s; }
+.hole .up { top: 0; } .hole .dn { bottom: 0; }
+.hole.lb .up { background: var(--blow); }
+.hole.ld .dn { background: var(--draw); }
+.hole.tb { box-shadow: 0 0 0 3px var(--blow); }
+.hole.td { box-shadow: 0 0 0 3px var(--draw); }
+.legend { display: flex; gap: 16px; justify-content: center; margin-top: 10px; font-size: .88rem; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-inline-end: 6px; vertical-align: -1px; }
+.legend .b::before { background: var(--blow); } .legend .d::before { background: var(--draw); }
+
+/* readout */
+.readout { text-align: center; min-height: 118px; display: grid; align-content: center; gap: 4px; }
+.big { font-size: clamp(1.5rem, 6vw, 2.2rem); font-weight: 800; line-height: 1.2; }
+.big.b { color: var(--blow); } .big.d { color: var(--draw); } .big.idle { color: var(--muted); font-weight: 500; font-size: 1.2rem; }
+
+/* practice */
+.prac { display: grid; gap: 12px; }
+.prac select { width: 100%; }
+.tab { display: grid; gap: 6px; direction: ltr; }
+.tline { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; border-radius: 10px; opacity: .55; }
+.tline.cur { opacity: 1; background: var(--bg); }
+.tk { min-width: 38px; padding: 4px 8px; text-align: center; border-radius: 8px; border: 1px solid var(--line); font-weight: 700; font-variant-numeric: tabular-nums; }
+.tk.b { color: var(--blow); } .tk.d { color: var(--draw); }
+.tk.done { background: var(--line); color: var(--muted); }
+.tk.now { border-width: 2px; transform: scale(1.12); }
+.tk.now.b { border-color: var(--blow); background: var(--blow-soft); }
+.tk.now.d { border-color: var(--draw); background: var(--draw-soft); }
+.tk.bad { color: var(--blow); text-decoration: wavy underline; border-style: dashed; }
+.hint { min-height: 1.6em; text-align: center; font-weight: 700; }
+.hint.good { color: var(--ok); }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.btns button { flex: 1 1 120px; }
+textarea { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); resize: vertical; font-variant-numeric: tabular-nums; }
+.help { margin: 0; padding-inline-start: 18px; }
+.help code, .how code { direction: ltr; unicode-bidi: isolate; background: var(--bg); padding: 0 5px; border-radius: 5px; }
+
+/* tuner */
+.tuner { text-align: center; display: grid; gap: 6px; }
+.tnote { font-size: 3.4rem; font-weight: 800; line-height: 1; }
+.tnote.in { color: var(--ok); }
+.meter { position: relative; height: 54px; margin: 6px 4px 0; direction: ltr; }
+.meter .scale { position: absolute; inset: 18px 0 auto; height: 18px; border-radius: 9px; background: linear-gradient(90deg, var(--blow-soft), transparent 40%, rgba(31,157,85,.25) 50%, transparent 60%, var(--draw-soft)); border: 1px solid var(--line); }
+.meter .mid { position: absolute; left: 50%; top: 10px; bottom: 10px; width: 2px; background: var(--ok); }
+.meter .needle { position: absolute; top: 6px; bottom: 6px; width: 6px; margin-left: -3px; border-radius: 3px; background: var(--ink); left: 50%; transition: left .1s; }
+.meter .ticks { position: absolute; inset: auto 0 -6px; display: flex; justify-content: space-between; font-size: .75rem; color: var(--muted); }
+
+/* graph */
+canvas { width: 100%; height: 190px; display: block; border-radius: 10px; background: var(--bg); }
+
+/* how */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.steps li { background: var(--bg); border-radius: 12px; padding: 12px; }
+.steps b { display: block; margin-bottom: 4px; }
+.steps .n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--bg); font-weight: 800; font-size: .85rem; margin-bottom: 6px; }
+footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 0 16px 24px; }
+
+@media (max-width: 420px) {
+  main { padding-inline: 12px; }
+  .card { padding: 12px; }
+  .harp .row { gap: 2px; }
+  .harp .nl { font-size: .66rem; }
+  .hole { height: 46px; }
+  .tk { min-width: 34px; padding: 3px 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+  .tk.now { transform: none; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo" aria-hidden="true">🎵</div>
+  <div>
+    <h1>מפוחית מקשיבה</h1>
+    <p>נגנו, והאפליקציה תגיד באיזה חור ובאיזה כיוון</p>
+  </div>
+</header>
+
+<main>
+  <section class="card controls" aria-label="הגדרות">
+    <div class="row">
+      <button id="mic" class="primary">🎤 הפעלת מיקרופון</button>
+    </div>
+    <div class="row">
+      <label class="set">סולם המפוחית <select id="key"></select></label>
+      <label class="set">כיוון A4 <input id="a4" type="range" min="435" max="445" step="1"> <output id="a4v">440</output>&nbsp;Hz</label>
+    </div>
+    <div id="msg" class="msg" role="alert" hidden></div>
+  </section>
+
+  <nav class="modes" role="tablist" aria-label="מצב">
+    <button role="tab" data-mode="free" aria-selected="true">חופשי</button>
+    <button role="tab" data-mode="practice" aria-selected="false">תרגול</button>
+    <button role="tab" data-mode="tuner" aria-selected="false">טיונר</button>
+  </nav>
+
+  <section class="card" aria-label="המפוחית">
+    <div id="harp" class="harp" dir="ltr"></div>
+    <div class="legend"><span class="b">נשיפה (למעלה)</span><span class="d">שאיפה (למטה)</span></div>
+  </section>
+
+  <section id="p-free" class="card readout" aria-live="polite">
+    <div id="fBig" class="big idle">הפעילו מיקרופון ונגנו צליל</div>
+    <div id="fSmall" class="small"></div>
+  </section>
+
+  <section id="p-practice" class="card prac" hidden>
+    <label>תרגיל
+      <select id="ex"></select>
+    </label>
+    <div id="tab" class="tab" dir="ltr"></div>
+    <div id="hint" class="hint" aria-live="polite"></div>
+    <div class="btns">
+      <button id="play">▶ שמע את השורה</button>
+      <button id="restart">⟲ מההתחלה</button>
+      <button id="skip">דלג ⟵</button>
+    </div>
+    <div id="mine" hidden>
+      <label for="mytab"><b>הטאב שלי</b></label>
+      <textarea id="mytab" dir="ltr" rows="4" spellcheck="false" placeholder="4 -4 5 -5 6 | 6 -5 5 -4 4"></textarea>
+      <div id="mycheck" class="small" aria-live="polite"></div>
+    </div>
+    <details>
+      <summary>איך כותבים טאב</summary>
+      <ul class="help small">
+        <li><code>4</code> נשיפה בחור 4, <code>-4</code> שאיפה בחור 4</li>
+        <li><code>-3'</code> כיפוף חצי טון, <code>-3''</code> כיפוף טון</li>
+        <li><code>-1~3</code> אקורד: חורים 1 עד 3 בשאיפה</li>
+        <li>שורה חדשה, או <code>|</code>, מתחילים שורה חדשה</li>
+      </ul>
+    </details>
+  </section>
+
+  <section id="p-tuner" class="card tuner" hidden aria-live="polite">
+    <div id="tNote" class="tnote">—</div>
+    <div id="tName" class="small">נגנו צליל ארוך</div>
+    <div class="meter" aria-hidden="true">
+      <div class="scale"></div><div class="mid"></div><div id="needle" class="needle"></div>
+      <div class="ticks"><span>-50</span><span>-25</span><span>0</span><span>+25</span><span>+50</span></div>
+    </div>
+    <div id="tCents" class="small">&nbsp;</div>
+  </section>
+
+  <section class="card">
+    <h2>גובה הצליל, 6 שניות אחרונות</h2>
+    <canvas id="graph" aria-label="גרף גובה הצליל לאורך זמן"></canvas>
+    <div class="legend"><span class="b">נשיפה</span><span class="d">שאיפה</span></div>
+  </section>
+
+  <section class="card how">
+    <h2>איך זה עובד</h2>
+    <ol class="steps">
+      <li><span class="n">1</span><b>מיקרופון</b><span class="small">הדפדפן מקשיב ישירות. שום דבר לא נשלח לשרת.</span></li>
+      <li><span class="n">2</span><b>גובה צליל</b><span class="small">אלגוריתם YIN מוצא את המחזור של הגל, וממנו את התדר והתו.</span></li>
+      <li><span class="n">3</span><b>טבלת החורים</b><span class="small">כל תו יושב בחור ובכיוון מסוימים, ולכן הכיוון נגזר מהתו עצמו.</span></li>
+      <li><span class="n">4</span><b>אקורדים וכיפופים</b><span class="small">הספקטרום מראה כמה חורים יחד. תו שחסר בטבלה נבדק ככיפוף.</span></li>
+    </ol>
+  </section>
+</main>
+<footer>מפוחית דיאטונית, 10 חורים · הכול רץ בדפדפן</footer>
+
+<script>
+/* ENGINE-START — pure functions, also loaded by test/engine.test.mjs */
+const BLOW = [0, 4, 7, 12, 16, 19, 24, 28, 31, 36];
+const DRAW = [2, 7, 11, 14, 17, 21, 23, 26, 29, 33];
+const LAYOUT = { b: BLOW, d: DRAW };
+// Deepest bend (in semitones) each hole allows.
+const BENDS = { d: { 1: 1, 2: 2, 3: 3, 4: 1, 6: 1 }, b: { 8: 1, 9: 1, 10: 2 } };
+const EN = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'];
+const HE = ['דו', 'דו♯', 'רה', 'מי♭', 'מי', 'פה', 'פה♯', 'סול', 'סול♯', 'לה', 'סי♭', 'סי'];
+
+const midiOf = (f, a4) => 69 + 12 * Math.log2(f / a4);
+const freqOf = (m, a4) => a4 * Math.pow(2, (m - 69) / 12);
+const noteName = (n) => ({ he: HE[((n % 12) + 12) % 12], en: EN[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1) });
+
+/** YIN pitch detection. Returns {f, q} or null. */
+function yin(x, fs, fmin, fmax) {
+  const tMin = Math.max(2, Math.floor(fs / fmax));
+  const tMax = Math.ceil(fs / fmin);
+  const W = x.length - tMax - 2;
+  if (W < 32) return null;
+  const d = new Float64Array(tMax + 2);
+  for (let t = 1; t <= tMax + 1; t++) {
+    let s = 0;
+    for (let i = 0; i < W; i++) { const v = x[i] - x[i + t]; s += v * v; }
+    d[t] = s;
+  }
+  const c = new Float64Array(tMax + 2);
+  c[0] = 1;
+  let run = 0;
+  for (let t = 1; t <= tMax + 1; t++) { run += d[t]; c[t] = run > 0 ? d[t] * t / run : 1; }
+  let best = -1;
+  for (let t = tMin; t <= tMax; t++) {
+    if (c[t] < 0.15) { while (t + 1 <= tMax && c[t + 1] < c[t]) t++; best = t; break; }
+  }
+  if (best < 0) {
+    let m = Infinity;
+    for (let t = tMin; t <= tMax; t++) if (c[t] < m) { m = c[t]; best = t; }
+  }
+  const q = 1 - c[best];
+  if (!(q >= 0.6)) return null;
+  let tau = best;
+  if (best > 1 && best <= tMax) {
+    const a = c[best - 1], b = c[best], e = c[best + 1], den = a - 2 * b + e;
+    if (den > 0) tau = best + 0.5 * (a - e) / den;
+  }
+  return { f: fs / tau, q };
+}
+
+/** Where a MIDI note sits on the harp: exact holes, or bends if none. */
+function holesFor(n, base) {
+  const out = [];
+  for (const dir of ['b', 'd']) LAYOUT[dir].forEach((o, i) => { if (base + o === n) out.push({ dir, hole: i + 1, bend: 0 }); });
+  if (out.length) return out;
+  for (const dir of ['b', 'd']) {
+    for (const [h, max] of Object.entries(BENDS[dir])) {
+      const s = base + LAYOUT[dir][h - 1] - n;
+      if (s >= 1 && s <= max) out.push({ dir, hole: +h, bend: s });
+    }
+  }
+  return out;
+}
+
+/** Strongest spectrum value (dB) within ±40 cents of f, always including the nearest bin. */
+function levelAt(spec, binHz, f) {
+  const k = Math.round(f / binHz);
+  let lo = Math.ceil(f * Math.pow(2, -40 / 1200) / binHz), hi = Math.floor(f * Math.pow(2, 40 / 1200) / binHz);
+  lo = Math.max(0, Math.min(lo, k)); hi = Math.min(spec.length - 1, Math.max(hi, k));
+  let m = -Infinity;
+  for (let i = lo; i <= hi; i++) if (spec[i] > m) m = spec[i];
+  return m;
+}
+
+/** What is being played: a single note, a chord of neighbouring holes, or null. */
+function hear(x, spec, binHz, fs, base, a4) {
+  const L = { b: [], d: [] };
+  for (const dir of ['b', 'd']) for (let h = 1; h <= 10; h++) L[dir][h] = levelAt(spec, binHz, freqOf(base + LAYOUT[dir][h - 1], a4));
+  const fLo = freqOf(base - 4, a4), fHi = freqOf(base + 38, a4);
+  const i0 = Math.max(1, Math.floor(fLo / binHz)), i1 = Math.min(spec.length - 1, Math.ceil(fHi / binHz));
+  const band = Array.from(spec.subarray ? spec.subarray(i0, i1 + 1) : spec.slice(i0, i1 + 1)).filter(Number.isFinite);
+  if (!band.length) return null;
+  let top = -Infinity;
+  for (const v of band) if (v > top) top = v;
+  band.sort((a, b) => a - b);
+  const floor = band[band.length >> 1];
+
+  let note = null;
+  const y = yin(x, fs, fLo, fHi);
+  if (y && y.q > 0.8) {
+    const lf = levelAt(spec, binHz, y.f);
+    if (lf > top - 25) {
+      const m = midiOf(y.f, a4), n = Math.round(m);
+      note = { type: 'note', f: y.f, midi: n, cents: (m - n) * 100, q: y.q, opts: holesFor(n, base) };
+      // A strong neighbour in the same direction means several holes are sounding.
+      const chordy = note.opts.some((o) => !o.bend && [o.hole - 1, o.hole + 1].some((h) => h >= 1 && h <= 10 && L[o.dir][h] > lf - 12));
+      if (!chordy) return note;
+    }
+  }
+  return findChord(L, top, floor, spec, binHz, base, a4) || note;
+}
+
+function findChord(L, top, floor, spec, binHz, base, a4) {
+  let best = null;
+  for (const dir of ['b', 'd']) {
+    const ok = [];
+    for (let h = 1; h <= 10; h++) {
+      const v = L[dir][h];
+      const f = freqOf(base + LAYOUT[dir][h - 1], a4);
+      // An overtone of a louder lower note (octave or twelfth below) is not a hole of its own.
+      const overtone = [2, 3].some((k) => levelAt(spec, binHz, f / k) > v + 5);
+      ok[h] = v > top - 18 && v > floor + 20 && !overtone;
+    }
+    for (let h = 1; h <= 10; h++) {
+      if (!ok[h] || ok[h - 1]) continue;
+      let e = h;
+      while (e + 1 <= 10 && ok[e + 1]) e++;
+      if (e > h) {
+        const holes = [];
+        let sum = 0;
+        for (let k = h; k <= e; k++) { holes.push(k); sum += L[dir][k]; }
+        const score = sum / holes.length;
+        if (!best || score > best.score) best = { type: 'chord', dir, holes, score };
+      }
+    }
+  }
+  return best;
+}
+
+/** Parses tab text into lines of steps. Bad words come back with ok:false. */
+function parseTab(text, base) {
+  const lines = [];
+  for (const raw of String(text || '').split(/\n|\|/)) {
+    const toks = raw.trim().split(/\s+/).filter(Boolean);
+    if (toks.length) lines.push(toks.map((t) => parseTok(t, base)));
+  }
+  return lines;
+}
+function parseTok(tok, base) {
+  const t = tok.replace(/[’‘`´׳]/g, "'").replace(/״/g, "''");
+  const m = /^(-?)(\d{1,2})(?:~(\d{1,2}))?('{0,2})$/.exec(t);
+  if (!m) return { tok, ok: false };
+  const dir = m[1] ? 'd' : 'b', h1 = +m[2], h2 = m[3] ? +m[3] : 0, bend = m[4].length;
+  if (h1 < 1 || h1 > 10) return { tok, ok: false };
+  if (h2) {
+    if (bend || h2 <= h1 || h2 > 10) return { tok, ok: false };
+    const holes = [];
+    for (let h = h1; h <= h2; h++) holes.push(h);
+    return { tok, ok: true, type: 'chord', dir, holes };
+  }
+  if (bend && !(BENDS[dir][h1] >= bend)) return { tok, ok: false };
+  return { tok, ok: true, type: 'note', dir, hole: h1, bend, midi: base + LAYOUT[dir][h1 - 1] - bend };
+}
+/* ENGINE-END */
+
+// ------------------------------------------------------------------ app
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+};
+const DIRN = { b: 'נשיפה', d: 'שאיפה' };
+const span = (hs) => `\u2066${hs[0]}–${hs[hs.length - 1]}\u2069`;
+const BENDN = ['', 'כיפוף חצי טון', 'כיפוף טון', 'כיפוף טון וחצי'];
+const KEYS = [['G', 55], ['A♭', 56], ['A', 57], ['B♭', 58], ['B', 59], ['C', 60], ['D♭', 61], ['D', 62], ['E♭', 63], ['E', 64], ['F', 65]];
+
+const EXERCISES = [
+  { id: 'chords', name: 'נשיפה ושאיפה, באקורדים', tab: '1~3 -1~3 1~3 -1~3 | 4~6 -4~6 4~6 -4~6' },
+  { id: 'single', name: 'חור אחד בכל פעם', tab: '4 5 6 5 4 | -4 -5 -6 -5 -4' },
+  { id: 'scale', name: 'סולם דו', tab: '4 -4 5 -5 6 -6 -7 7 | 7 -7 -6 6 -5 5 -4 4' },
+  { id: 'twinkle', name: 'נצנץ כוכב קטן', tab: '4 4 6 6 -6 -6 6 | -5 -5 5 5 -4 -4 4 | 6 6 -5 -5 5 5 -4 | 6 6 -5 -5 5 5 -4 | 4 4 6 6 -6 -6 6 | -5 -5 5 5 -4 -4 4' },
+  { id: 'mary', name: 'למרי היה כבש', tab: '5 -4 4 -4 5 5 5 | -4 -4 -4 5 6 6 | 5 -4 4 -4 5 5 5 5 | -4 -4 5 -4 4' },
+  { id: 'ode', name: 'אודה לשמחה', tab: '5 5 -5 6 6 -5 5 -4 | 4 4 -4 5 5 -4 -4 | 5 5 -5 6 6 -5 5 -4 | 4 4 -4 5 -4 4 4' },
+  { id: 'yonatan', name: 'יונתן הקטן', tab: '6 5 5 | -5 -4 -4 | 4 -4 5 -5 6 6 6 | 6 5 5 | -5 -4 -4 | 4 5 6 6 4' },
+  { id: 'saints', name: 'When the Saints', tab: '4 5 -5 6 | 4 5 -5 6 | 4 5 -5 6 5 4 5 -4 | 5 5 -4 4 4 5 6 6 -5 | 5 -5 6 5 4 -4 4' },
+  { id: 'picture', name: 'מנגינה מהתמונה', tab: '6 -6 6 -5 5 -5 5 | 4 -4 5 -4 | 5 -5 6 -6 6 -5 5 -5 5 | 4 -5 5 -4 4' },
+  { id: 'bends', name: 'כיפופים ראשונים', tab: "-4 -4' -4 | -3 -3' -3 | -2 -2' -2 -2'' -2" },
+  { id: 'mine', name: 'הטאב שלי', tab: null },
+];
+
+let base = +LS.get('harp-key', 60);
+if (!KEYS.some((k) => k[1] === base)) base = 60;
+let a4 = +LS.get('harp-a4', 440);
+if (!(a4 >= 435 && a4 <= 445)) a4 = 440;
+let mode = LS.get('harp-mode', 'free');
+if (!['free', 'practice', 'tuner'].includes(mode)) mode = 'free';
+
+// audio
+let ac = null, an = null, src = null, stream = null, buf = null, spec = null, raf = 0, lastTick = 0, muteUntil = 0;
+// detection state
+let lastKey = '', streak = 0, stable = null, shown = null, shownAt = 0;
+let demo = null; // holes lit by playback
+const timers = [];
+const pts = []; // graph points
+
+function ensureAC() {
+  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+
+// ------------------------------------------------------------------ harp
+function buildHarp() {
+  let top = '', mid = '', bot = '';
+  for (let h = 1; h <= 10; h++) {
+    top += `<div class="nl">${noteName(base + BLOW[h - 1]).en}</div>`;
+    mid += `<div class="hole" data-h="${h}" aria-label="חור ${h}"><span class="up"></span><b>${h}</b><span class="dn"></span></div>`;
+    bot += `<div class="nl">${noteName(base + DRAW[h - 1]).en}</div>`;
+  }
+  $('#harp').innerHTML = `<div class="row lab b">${top}</div><div class="row body">${mid}</div><div class="row lab d">${bot}</div>`;
+}
+
+function litOf(r) {
+  if (!r) return [];
+  if (r.type === 'chord') return r.holes.map((hole) => ({ dir: r.dir, hole }));
+  if (r.type === 'note') return r.opts.map((o) => ({ dir: o.dir, hole: o.hole }));
+  return [];
+}
+
+function paint() {
+  let lit = [], target = [];
+  if (demo) lit = demo;
+  else if (mode === 'tuner') lit = T.lit;
+  else lit = litOf(shown);
+  if (mode === 'practice') { const s = curStep(); if (s) target = litOf(stepAsResult(s)); }
+  for (const el of $$('.hole')) {
+    const h = +el.dataset.h;
+    el.classList.toggle('lb', lit.some((o) => o.hole === h && o.dir === 'b'));
+    el.classList.toggle('ld', lit.some((o) => o.hole === h && o.dir === 'd'));
+    el.classList.toggle('tb', target.some((o) => o.hole === h && o.dir === 'b'));
+    el.classList.toggle('td', target.some((o) => o.hole === h && o.dir === 'd'));
+  }
+}
+
+// ------------------------------------------------------------------ describe
+function describe(r) {
+  if (r.type === 'chord') {
+    const notes = r.holes.map((h) => noteName(base + LAYOUT[r.dir][h - 1]).en).join(' ');
+    return { big: `אקורד ${DIRN[r.dir]} · חורים ${span(r.holes)}`, small: notes, cls: r.dir };
+  }
+  const n = noteName(r.midi);
+  const c = `${r.cents >= 0 ? '+' : '−'}${Math.abs(Math.round(r.cents))} סנט`;
+  const small = `${n.he} · ${n.en} · ${c}`;
+  if (!r.opts.length) return { big: `${n.he} (${n.en})`, small: `לא בסולם המפוחית · ${c}`, cls: '' };
+  if (r.opts.length > 1) return { big: r.opts.map((o) => `${DIRN[o.dir]} ${o.hole}`).join(' או '), small, cls: '' };
+  const o = r.opts[0];
+  return { big: `${DIRN[o.dir]} · חור ${o.hole}${o.bend ? ` · ${BENDN[o.bend]}` : ''}`, small, cls: o.dir };
+}
+
+function renderFree() {
+  const big = $('#fBig'), small = $('#fSmall');
+  if (!shown) {
+    big.className = 'big idle';
+    big.textContent = an ? 'נגנו צליל…' : 'הפעילו מיקרופון ונגנו צליל';
+    small.textContent = '';
+    return;
+  }
+  const d = describe(shown);
+  big.className = `big ${d.cls}`;
+  big.textContent = d.big;
+  small.textContent = d.small;
+}
+
+// ------------------------------------------------------------------ stabilise
+const keyOf = (r) => !r ? '-' : r.type === 'chord' ? `c${r.dir}${r.holes.join(',')}` : `n${r.midi}`;
+
+function feed(r, now) {
+  const k = keyOf(r);
+  if (k === lastKey) streak++; else { lastKey = k; streak = 1; }
+  if (streak >= 2) stable = r;
+  if (stable) { shown = stable; shownAt = now; } else if (shown && now - shownAt > 250) shown = null;
+  if (stable && streak >= 2) addPoints(stable, now);
+  if (mode === 'practice') practiceFeed(streak >= 2 ? stable : undefined, now);
+  if (mode !== 'tuner') renderFree();
+  if (mode === 'practice') renderHint();
+  paint();
+}
+
+// ------------------------------------------------------------------ graph
+function addPoints(r, now) {
+  if (r.type === 'chord') {
+    for (const h of r.holes) pts.push({ t: now, m: base + LAYOUT[r.dir][h - 1], dir: r.dir });
+  } else if (r.type === 'note') {
+    const dir = r.opts.length === 1 ? r.opts[0].dir : r.opts.length ? 'g' : 'x';
+    pts.push({ t: now, m: r.midi + r.cents / 100, dir });
+  }
+}
+
+let colors = {};
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  colors = { b: cs.getPropertyValue('--blow').trim(), d: cs.getPropertyValue('--draw').trim(), ink: cs.getPropertyValue('--muted').trim() };
+}
+
+function drawGraph(now = performance.now()) {
+  const cv = $('#graph');
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+  if (!w || !h) return;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const g = cv.getContext('2d');
+  g.clearRect(0, 0, w, h);
+  const lo = base - 3, hi = base + 37, pad = 8 * dpr, lab = 26 * dpr;
+  const y = (m) => h - pad - (m - lo) / (hi - lo) * (h - 2 * pad);
+  g.font = `${10 * dpr}px Heebo, sans-serif`;
+  g.textBaseline = 'middle';
+  g.direction = 'ltr';
+  g.textAlign = 'left';
+  for (const dir of ['b', 'd']) {
+    g.strokeStyle = colors[dir];
+    g.fillStyle = colors[dir];
+    LAYOUT[dir].forEach((o, i) => {
+      const yy = y(base + o);
+      g.globalAlpha = 0.28;
+      g.lineWidth = 1 * dpr;
+      g.beginPath(); g.moveTo(lab, yy); g.lineTo(w, yy); g.stroke();
+      g.globalAlpha = 0.85;
+      g.fillText(`${dir === 'd' ? '-' : ''}${i + 1}`, dir === 'b' ? 2 * dpr : 14 * dpr, yy);
+    });
+  }
+  g.globalAlpha = 1;
+  while (pts.length && now - pts[0].t > 6000) pts.shift();
+  for (const p of pts) {
+    const xx = lab + (w - lab) * (1 - (now - p.t) / 6000);
+    g.fillStyle = p.dir === 'b' ? colors.b : p.dir === 'd' ? colors.d : colors.ink;
+    g.beginPath(); g.arc(xx, y(p.m), 2.6 * dpr, 0, Math.PI * 2); g.fill();
+  }
+}
+
+// ------------------------------------------------------------------ practice
+const P = { ex: 'chords', lines: [], li: 0, si: 0, holdStart: 0, needRelease: false, done: false, hint: '', good: false };
+
+function exText(id) {
+  const e = EXERCISES.find((x) => x.id === id);
+  return e && e.tab != null ? e.tab : LS.get('harp-mytab', '');
+}
+
+function loadExercise(id) {
+  P.ex = EXERCISES.some((e) => e.id === id) ? id : 'chords';
+  LS.set('harp-ex', P.ex);
+  $('#ex').value = P.ex;
+  $('#mine').hidden = P.ex !== 'mine';
+  if (P.ex === 'mine') { $('#mytab').value = LS.get('harp-mytab', ''); checkMine(); }
+  P.lines = parseTab(exText(P.ex), base).map((ln) => ln.filter((s) => s.ok)).filter((ln) => ln.length);
+  restart();
+}
+
+function restart() {
+  Object.assign(P, { prev: null, li: 0, si: 0, holdStart: 0, needRelease: false, done: !P.lines.length, hint: '', good: false });
+  if (!P.lines.length) P.hint = P.ex === 'mine' ? 'כתבו טאב בתיבה למטה' : '';
+  renderTab(); renderHint(); paint();
+}
+
+const curStep = () => (P.done ? null : P.lines[P.li] && P.lines[P.li][P.si]) || null;
+const stepAsResult = (s) => (s.type === 'chord' ? { type: 'chord', dir: s.dir, holes: s.holes } : { type: 'note', midi: s.midi, opts: [{ dir: s.dir, hole: s.hole, bend: s.bend }] });
+const sameStep = (a, b) => a && b && a.type === b.type && a.dir === b.dir && (a.type === 'chord' ? a.holes.join() === b.holes.join() : a.midi === b.midi);
+
+function matches(r, s) {
+  if (!r || !s) return false;
+  if (s.type === 'note') return r.type === 'note' && r.midi === s.midi;
+  return r.type === 'chord' && r.dir === s.dir && r.holes.filter((h) => s.holes.includes(h)).length >= 2;
+}
+
+function advance() {
+  const prev = curStep();
+  P.prev = prev;
+  P.holdStart = 0;
+  P.si++;
+  if (P.si >= P.lines[P.li].length) { P.si = 0; P.li++; }
+  if (P.li >= P.lines.length) { P.done = true; P.hint = 'כל הכבוד! סיימתם את התרגיל 🎉'; P.good = true; }
+  else { P.needRelease = sameStep(prev, curStep()); P.hint = ''; P.good = true; }
+  renderTab();
+}
+
+function hintFor(r, s) {
+  if (!r) return '';
+  const where = (o) => `${DIRN[o.dir]} ${o.hole}`;
+  if (s.type === 'chord') {
+    if (r.type === 'chord' && r.dir !== s.dir) return `הפכו כיוון: צריך ${DIRN[s.dir]}`;
+    return `צריך כמה חורים יחד: ${DIRN[s.dir]} ${span(s.holes)}`;
+  }
+  if (r.type === 'chord') return `ניגנתם אקורד. נסו לבודד את חור ${s.hole}`;
+  if (r.midi === s.midi) return '';
+  if (r.opts.some((o) => o.hole === s.hole && o.dir !== s.dir)) return `חור נכון, הפכו כיוון: צריך ${DIRN[s.dir]}`;
+  const same = r.opts.find((o) => o.hole === s.hole && o.dir === s.dir);
+  if (same) return s.bend > same.bend ? 'כמעט, כופפו עוד קצת' : s.bend ? 'קצת פחות כיפוף' : 'שחררו את הכיפוף';
+  const sameDir = r.opts.find((o) => o.dir === s.dir);
+  if (sameDir) return `ניגנתם חור ${sameDir.hole}, צריך חור ${s.hole}`;
+  if (r.opts.length) return `ניגנתם ${where(r.opts[0])}, צריך ${DIRN[s.dir]} ${s.hole}`;
+  return `ניגנתם ${noteName(r.midi).he}, צריך ${DIRN[s.dir]} ${s.hole}`;
+}
+
+function practiceFeed(st, now) {
+  const s = curStep();
+  if (!s || st === undefined) return;
+  if (P.needRelease) {
+    if (!st || !matches(st, s)) P.needRelease = false;
+    else return;
+  }
+  if (matches(st, s)) {
+    if (!P.holdStart) P.holdStart = now;
+    if (now - P.holdStart >= 200) advance();
+  } else {
+    P.holdStart = 0;
+    // Still sounding the step just completed: not a mistake, just not moved on yet.
+    if (st && !matches(st, P.prev)) { P.hint = hintFor(st, s); P.good = false; }
+  }
+}
+
+function renderTab() {
+  $('#tab').innerHTML = P.lines.map((ln, li) => `<div class="tline ${li === P.li ? 'cur' : ''}">${ln.map((s, si) => {
+    const done = P.done || li < P.li || (li === P.li && si < P.si);
+    const now = !P.done && li === P.li && si === P.si;
+    return `<span class="tk ${s.dir} ${done ? 'done' : ''} ${now ? 'now' : ''}">${esc(s.tok)}</span>`;
+  }).join('')}</div>`).join('') || '<div class="small" dir="rtl">אין עדיין צעדים בתרגיל הזה</div>';
+}
+
+function renderHint() {
+  const el = $('#hint');
+  let t = P.hint;
+  if (!an && !P.done && P.lines.length) t = t || 'הפעילו מיקרופון כדי להתחיל';
+  el.textContent = t;
+  el.classList.toggle('good', !!P.good);
+}
+
+function checkMine() {
+  const text = $('#mytab').value;
+  const lines = parseTab(text, base);
+  const all = lines.flat();
+  const bad = all.filter((s) => !s.ok);
+  $('#mycheck').innerHTML = !all.length ? '' : bad.length
+    ? `<span dir="rtl">לא הבנו: </span>${bad.map((s) => `<span class="tk bad">${esc(s.tok)}</span>`).join(' ')}`
+    : `<span dir="rtl">✓ ${all.length} צעדים</span>`;
+}
+
+// ------------------------------------------------------------------ playback
+function voice(f, t0, dur, amp) {
+  const o1 = ac.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = f;
+  const o2 = ac.createOscillator(); o2.type = 'square'; o2.frequency.value = f; o2.detune.value = 7;
+  const g2 = ac.createGain(); g2.gain.value = 0.22;
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(f * 6, ac.sampleRate / 2 - 200); lp.Q.value = 0.7;
+  const env = ac.createGain();
+  const peak = 0.16 * amp;
+  env.gain.setValueAtTime(0, t0);
+  env.gain.linearRampToValueAtTime(peak, t0 + 0.05);
+  env.gain.setValueAtTime(peak, t0 + dur - 0.08);
+  env.gain.linearRampToValueAtTime(0, t0 + dur);
+  const lfo = ac.createOscillator(); lfo.frequency.value = 5;
+  const lg = ac.createGain(); lg.gain.value = f * 0.004;
+  lfo.connect(lg); lg.connect(o1.frequency); lg.connect(o2.frequency);
+  o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(env); env.connect(ac.destination);
+  for (const o of [o1, o2, lfo]) { o.start(t0); o.stop(t0 + dur + 0.05); }
+}
+
+function stopPlayback() { while (timers.length) clearTimeout(timers.pop()); demo = null; }
+
+function playLine() {
+  const line = P.lines[P.done ? P.lines.length - 1 : P.li];
+  if (!line) return;
+  ensureAC();
+  stopPlayback();
+  const dur = 0.42, gap = 0.07, start = ac.currentTime + 0.08;
+  let t = start;
+  for (const s of line) {
+    const notes = s.type === 'note' ? [s.midi] : s.holes.map((h) => base + LAYOUT[s.dir][h - 1]);
+    for (const m of notes) voice(freqOf(m, a4), t, dur, 1 / Math.sqrt(notes.length));
+    const lit = litOf(stepAsResult(s));
+    timers.push(setTimeout(() => { demo = lit; paint(); }, (t - ac.currentTime) * 1000));
+    timers.push(setTimeout(() => { demo = []; paint(); }, (t + dur - ac.currentTime) * 1000));
+    t += dur + gap;
+  }
+  const total = (t - ac.currentTime) * 1000;
+  muteUntil = performance.now() + total + 300;
+  timers.push(setTimeout(() => { demo = null; paint(); }, total));
+}
+
+// ------------------------------------------------------------------ tuner
+const T = { hist: [], lit: [], at: 0 };
+const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
+
+function tunerFeed(x, now) {
+  const y = x && yin(x, ac.sampleRate, 60, 2500);
+  if (!y) {
+    if (now - T.at > 600) { T.hist = []; T.lit = []; renderTuner(null); paint(); }
+    return;
+  }
+  const m = midiOf(y.f, a4);
+  if (T.hist.length && Math.abs(m - median(T.hist)) > 0.6) T.hist = [];
+  T.hist.push(m);
+  if (T.hist.length > 7) T.hist.shift();
+  const mm = median(T.hist), n = Math.round(mm);
+  T.at = now;
+  T.lit = holesFor(n, base).filter((o) => !o.bend).map((o) => ({ dir: o.dir, hole: o.hole }));
+  const dir = T.lit.length === 1 ? T.lit[0].dir : 'x';
+  pts.push({ t: now, m: mm, dir });
+  renderTuner({ n, cents: (mm - n) * 100, f: freqOf(mm, a4) });
+  paint();
+}
+
+function renderTuner(v) {
+  const note = $('#tNote');
+  if (!v) {
+    note.textContent = '—'; note.classList.remove('in');
+    $('#tName').textContent = an ? 'נגנו צליל ארוך' : 'הפעילו מיקרופון';
+    $('#tCents').innerHTML = '&nbsp;';
+    $('#needle').style.left = '50%';
+    return;
+  }
+  const nm = noteName(v.n), c = Math.round(v.cents);
+  note.textContent = nm.he;
+  note.classList.toggle('in', Math.abs(c) <= 5);
+  const where = T.lit.length ? ` · ${T.lit.map((o) => `${DIRN[o.dir]} ${o.hole}`).join(' או ')}` : ' · לא בסולם המפוחית';
+  $('#tName').textContent = `${nm.en} · ${v.f.toFixed(1)} Hz${where}`;
+  $('#tCents').textContent = Math.abs(c) <= 5 ? 'מכוון ✓' : `${c > 0 ? '+' : '−'}${Math.abs(c)} סנט ${c > 0 ? '(גבוה)' : '(נמוך)'}`;
+  $('#needle').style.left = `${50 + Math.max(-50, Math.min(50, v.cents))}%`;
+}
+
+// ------------------------------------------------------------------ loop
+function loop(now) {
+  raf = requestAnimationFrame(loop);
+  if (now - lastTick < 30) return;
+  lastTick = now;
+  drawGraph(now);
+  if (now < muteUntil) { if (mode === 'tuner') tunerFeed(null, now); else feed(null, now); return; }
+  an.getFloatTimeDomainData(buf);
+  const x = buf.subarray(buf.length - 4096);
+  let e = 0;
+  for (let i = 0; i < x.length; i++) e += x[i] * x[i];
+  const quiet = Math.sqrt(e / x.length) < 0.006;
+  if (mode === 'tuner') { tunerFeed(quiet ? null : x, now); return; }
+  if (quiet) { feed(null, now); return; }
+  an.getFloatFrequencyData(spec);
+  feed(hear(x, spec, ac.sampleRate / an.fftSize, ac.sampleRate, base, a4), now);
+}
+
+// ------------------------------------------------------------------ mic
+function showMsg(text) { const m = $('#msg'); m.hidden = !text; m.textContent = text || ''; }
+const inApp = () => /FBAN|FBAV|FB_IAB|FBIOS|Instagram/i.test(navigator.userAgent);
+const inAppTip = () => inApp() ? ' נראה שהדף נפתח מתוך פייסבוק או אינסטגרם. פתחו אותו בדפדפן רגיל (תפריט ⋮ ← "פתיחה בדפדפן") ונסו שוב.' : '';
+
+async function startMic() {
+  showMsg('');
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showMsg('המיקרופון עובד רק בכתובת מאובטחת (https) ובדפדפן שתומך בו.' + inAppTip());
+    return;
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  } catch (e) {
+    const n = e && e.name;
+    if (n === 'NotAllowedError' || n === 'SecurityError') showMsg('לא ניתנה הרשאה למיקרופון. אשרו גישה למיקרופון בהגדרות האתר (🔒 ליד הכתובת) ונסו שוב.' + inAppTip());
+    else if (n === 'NotFoundError' || n === 'OverconstrainedError') showMsg('לא נמצא מיקרופון במכשיר הזה.');
+    else if (n === 'NotReadableError') showMsg('המיקרופון תפוס באפליקציה אחרת. סגרו אותה ונסו שוב.');
+    else showMsg('לא הצלחנו להפעיל את המיקרופון.' + inAppTip());
+    return;
+  }
+  ensureAC();
+  an = ac.createAnalyser();
+  an.fftSize = 8192;
+  an.smoothingTimeConstant = 0;
+  src = ac.createMediaStreamSource(stream);
+  src.connect(an);
+  buf = new Float32Array(an.fftSize);
+  spec = new Float32Array(an.frequencyBinCount);
+  const b = $('#mic');
+  b.textContent = '⏹ כיבוי מיקרופון';
+  b.classList.remove('primary'); b.classList.add('on');
+  lastTick = 0;
+  raf = requestAnimationFrame(loop);
+  refreshPanels();
+}
+
+function stopMic() {
+  cancelAnimationFrame(raf);
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  if (src) src.disconnect();
+  stream = src = an = null;
+  stable = shown = null; lastKey = ''; streak = 0; T.hist = []; T.lit = [];
+  const b = $('#mic');
+  b.textContent = '🎤 הפעלת מיקרופון';
+  b.classList.add('primary'); b.classList.remove('on');
+  refreshPanels();
+}
+
+// ------------------------------------------------------------------ modes & settings
+function setMode(m) {
+  mode = m;
+  LS.set('harp-mode', m);
+  for (const b of $$('.modes button')) b.setAttribute('aria-selected', String(b.dataset.mode === m));
+  $('#p-free').hidden = m === 'tuner';
+  $('#p-practice').hidden = m !== 'practice';
+  $('#p-tuner').hidden = m !== 'tuner';
+  stable = shown = null; lastKey = ''; streak = 0; T.hist = []; T.lit = [];
+  refreshPanels();
+}
+
+function refreshPanels() {
+  renderFree(); renderHint(); renderTuner(null); paint(); drawGraph();
+}
+
+function setKey(v) {
+  base = v;
+  LS.set('harp-key', String(v));
+  buildHarp();
+  pts.length = 0;
+  loadExercise(P.ex);
+  refreshPanels();
+}
+
+function init() {
+  $('#key').innerHTML = KEYS.map(([n, v]) => `<option value="${v}">${n}</option>`).join('');
+  $('#key').value = String(base);
+  $('#key').onchange = (e) => setKey(+e.target.value);
+  $('#a4').value = String(a4);
+  $('#a4v').textContent = String(a4);
+  $('#a4').oninput = (e) => { a4 = +e.target.value; $('#a4v').textContent = String(a4); LS.set('harp-a4', String(a4)); };
+  $('#ex').innerHTML = EXERCISES.map((e) => `<option value="${e.id}">${esc(e.name)}</option>`).join('');
+  $('#ex').onchange = (e) => { stopPlayback(); loadExercise(e.target.value); };
+  $('#mytab').oninput = (e) => { LS.set('harp-mytab', e.target.value); checkMine(); P.lines = parseTab(e.target.value, base).map((ln) => ln.filter((s) => s.ok)).filter((ln) => ln.length); restart(); };
+  $('#mic').onclick = () => (an ? stopMic() : startMic());
+  $('#play').onclick = playLine;
+  $('#restart').onclick = () => { stopPlayback(); restart(); };
+  $('#skip').onclick = () => { if (curStep()) { advance(); P.needRelease = false; P.good = false; renderHint(); paint(); } };
+  for (const b of $$('.modes button')) b.onclick = () => setMode(b.dataset.mode);
+  readColors();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { readColors(); drawGraph(); });
+  window.addEventListener('resize', () => drawGraph());
+  buildHarp();
+  loadExercise(LS.get('harp-ex', 'chords'));
+  setMode(mode);
+}
+init();
+</script>
+</body>
+</html>
