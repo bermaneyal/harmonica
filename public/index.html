@@ -436,13 +436,26 @@ const EXERCISES = [
   { id: 'chords', name: 'נשיפה ושאיפה, באקורדים', tab: '1~3 -1~3 1~3 -1~3 | 4~6 -4~6 4~6 -4~6' },
   { id: 'single', name: 'חור אחד בכל פעם', tab: '4 5 6 5 4 | -4 -5 -6 -5 -4' },
   { id: 'scale', name: 'סולם דו', tab: '4 -4 5 -5 6 -6 -7 7 | 7 -7 -6 6 -5 5 -4 4' },
-  { id: 'twinkle', name: 'נצנץ כוכב קטן', tab: '4 4 6 6 -6 -6 6 | -5 -5 5 5 -4 -4 4 | 6 6 -5 -5 5 5 -4 | 6 6 -5 -5 5 5 -4 | 4 4 6 6 -6 -6 6 | -5 -5 5 5 -4 -4 4' },
-  { id: 'mary', name: 'למרי היה כבש', tab: '5 -4 4 -4 5 5 5 | -4 -4 -4 5 6 6 | 5 -4 4 -4 5 5 5 5 | -4 -4 5 -4 4' },
-  { id: 'ode', name: 'אודה לשמחה', tab: '5 5 -5 6 6 -5 5 -4 | 4 4 -4 5 5 -4 -4 | 5 5 -5 6 6 -5 5 -4 | 4 4 -4 5 -4 4 4' },
-  { id: 'yonatan', name: 'יונתן הקטן', tab: '6 5 5 | -5 -4 -4 | 4 -4 5 -5 6 6 6 | 6 5 5 | -5 -4 -4 | 4 5 6 6 4' },
-  { id: 'saints', name: 'When the Saints', tab: '4 5 -5 6 | 4 5 -5 6 | 4 5 -5 6 5 4 5 -4 | 5 5 -4 4 4 5 6 6 -5 | 5 -5 6 5 4 -4 4' },
-  { id: 'pianoman', name: 'Piano Man (Billy Joel)', tab: '6 -6 6 -5 5 -5 5 | 4 -4 5 -4 | 5 -5 6 -6 6 -5 5 -5 5 | 4 -5 5 -4 4' },
   { id: 'bends', name: 'כיפופים ראשונים', tab: "-4 -4' -4 | -3 -3' -3 | -2 -2' -2 -2'' -2" },
+  { id: 'buns', name: 'Hot Cross Buns · קל מאוד', song: true, tab: '5 -4 4 | 5 -4 4 | 4 4 4 4 -4 -4 -4 -4 | 5 -4 4' },
+  { id: 'clair', name: 'Au clair de la lune · קל מאוד', song: true, tab: '4 4 4 -4 5 -4 | 4 5 -4 -4 4 | 4 4 4 -4 5 -4 | 4 5 -4 -4 4' },
+  { id: 'mary', name: 'למרי היה כבש', song: true, tab: '5 -4 4 -4 5 5 5 | -4 -4 -4 5 6 6 | 5 -4 4 -4 5 5 5 5 | -4 -4 5 -4 4' },
+  { id: 'jacques', name: 'אחינו יעקב', song: true, tab: '4 -4 5 4 | 4 -4 5 4 | 5 -5 6 | 5 -5 6 | 6 -6 6 -5 5 4 | 6 -6 6 -5 5 4 | 4 3 4 | 4 3 4' },
+  { id: 'twinkle', name: 'נצנץ כוכב קטן', song: true, tab: '4 4 6 6 -6 -6 6 | -5 -5 5 5 -4 -4 4 | 6 6 -5 -5 5 5 -4 | 6 6 -5 -5 5 5 -4 | 4 4 6 6 -6 -6 6 | -5 -5 5 5 -4 -4 4' },
+  { id: 'yonatan', name: 'יונתן הקטן', song: true, tab: '6 5 5 | -5 -4 -4 | 4 -4 5 -5 6 6 6 | 6 5 5 | -5 -4 -4 | 4 5 6 6 4' },
+  { id: 'london', name: 'London Bridge', song: true, tab: '6 -6 6 -5 5 -5 6 | -4 5 -5 | 5 -5 6 | 6 -6 6 -5 5 -5 6 | -4 6 5 4' },
+  { id: 'jingle', name: 'Jingle Bells (פזמון)', song: true, tab: '5 5 5 | 5 5 5 | 5 6 4 -4 5 | -5 -5 -5 -5 -5 5 5 | 5 -4 -4 5 -4 6 | 5 5 5 | 5 5 5 | 5 6 4 -4 5 | -5 -5 -5 -5 -5 5 5 | 6 6 -5 -4 4' },
+  { id: 'row', name: 'Row, Row, Row Your Boat', song: true, tab: '4 4 4 -4 5 | 5 -4 5 -5 6 | 7 7 7 6 6 6 5 5 5 4 4 4 | 6 -5 5 -4 4' },
+  { id: 'macdonald', name: 'Old MacDonald', song: true, tab: '6 6 6 -4 5 5 -4 | -7 -7 -6 -6 6 | -4 6 6 6 -4 5 5 -4 | -7 -7 -6 -6 6' },
+  { id: 'birthday', name: 'יום הולדת שמח (Happy Birthday)', song: true, tab: '6 6 -6 6 7 -7 | 6 6 -6 6 -8 7 | 6 6 9 8 7 -7 -6 | -9 -9 8 7 -8 7' },
+  { id: 'ode', name: 'אודה לשמחה', song: true, tab: '5 5 -5 6 6 -5 5 -4 | 4 4 -4 5 5 -4 -4 | 5 5 -5 6 6 -5 5 -4 | 4 4 -4 5 -4 4 4' },
+  { id: 'skip', name: 'Skip to My Lou', song: true, tab: '5 5 4 4 5 5 6 | -4 -4 -3 -3 -4 -4 -5 | 5 5 4 4 5 5 6 | -4 5 -5 5 -4 4 4' },
+  { id: 'susanna', name: 'Oh! Susanna', song: true, tab: '4 -4 5 6 6 -6 6 5 4 -4 5 5 -4 4 -4 | 4 -4 5 6 6 -6 6 5 4 -4 5 5 -4 -4 4 | -5 -5 -6 -6 -6 6 6 5 4 -4 | 4 -4 5 6 6 -6 6 5 4 -4 5 5 -4 -4 4' },
+  { id: 'lullaby', name: 'שיר ערש (ברהמס)', song: true, tab: '5 5 6 | 5 5 6 | 5 6 7 -7 -6 -6 6 | -4 5 -5 -4 | -4 5 -5 | -4 -5 -7 -6 6 -7 7' },
+  { id: 'saints', name: 'When the Saints', song: true, tab: '4 5 -5 6 | 4 5 -5 6 | 4 5 -5 6 5 4 5 -4 | 5 5 -4 4 4 5 6 6 -5 | 5 -5 6 5 4 -4 4' },
+  { id: 'grace', name: 'Amazing Grace', song: true, tab: '6 7 8 7 8 -8 7 -6 6 | 6 7 8 7 8 -8 9 | 8 9 8 9 8 7 6 -6 7 7 -6 6 | 6 7 8 7 8 -8 7' },
+  { id: 'auld', name: 'Auld Lang Syne', song: true, tab: '6 7 7 7 8 -8 7 -8 | 8 7 7 8 9 -10 | -10 9 8 8 7 -8 7 -8 | 8 7 -6 -6 6 7' },
+  { id: 'pianoman', name: 'Piano Man (Billy Joel)', song: true, tab: '6 -6 6 -5 5 -5 5 | 4 -4 5 -4 | 5 -5 6 -6 6 -5 5 -5 5 | 4 -5 5 -4 4' },
   { id: 'mine', name: 'הטאב שלי', tab: null },
 ];
 
@@ -986,7 +999,10 @@ function init() {
   $('#a4').value = String(a4);
   $('#a4v').textContent = String(a4);
   $('#a4').oninput = (e) => { a4 = +e.target.value; $('#a4v').textContent = String(a4); LS.set('harp-a4', String(a4)); };
-  $('#ex').innerHTML = EXERCISES.map((e) => `<option value="${e.id}">${esc(e.name)}</option>`).join('');
+  const opts = (list) => list.map((e) => `<option value="${e.id}">${esc(e.name)}</option>`).join('');
+  $('#ex').innerHTML = `<optgroup label="תרגילים">${opts(EXERCISES.filter((e) => !e.song && e.tab != null))}</optgroup>
+    <optgroup label="שירים, מהקל לקשה">${opts(EXERCISES.filter((e) => e.song))}</optgroup>
+    <optgroup label="משלי">${opts(EXERCISES.filter((e) => e.tab == null))}</optgroup>`;
   $('#ex').onchange = (e) => { stopPlayback(); loadExercise(e.target.value); };
   $('#mytab').oninput = (e) => { LS.set('harp-mytab', e.target.value); checkMine(); P.lines = parseTab(e.target.value, base).map((ln) => ln.filter((s) => s.ok)).filter((ln) => ln.length); restart(); };
   $('#mic').onclick = () => (an ? stopMic() : startMic());
