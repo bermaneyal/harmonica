@@ -1,8 +1,19 @@
 # מפוחית מקשיבה
 
-A single-file web app: play a 10-hole diatonic harmonica and it tells you the hole and direction (blow/draw), with practice exercises and a tuner. All detection runs in the browser (YIN pitch + spectrum for chords).
+A web app for a 10-hole diatonic harmonica: play, and it tells you the hole and direction (blow/draw). All detection runs in the browser (YIN pitch + spectrum for chords).
 
-- `public/index.html`: the whole app. The detection engine sits between `ENGINE-START` / `ENGINE-END`.
+Live: https://harp.matzatiapp.co.il
+
+## Features
+- Free play: lit holes, note name, cents, pitch graph
+- Practice: exercises and songs; either wait-for-me or tempo mode with hit/miss score
+- Tuner, all keys G to F, adjustable A4
+- Installable on the phone and works offline
+
+## Files
+- `public/index.html`: the app. The detection engine sits between `ENGINE-START` / `ENGINE-END`; songs are in the `EXERCISES` array.
+- `public/sw.js`, `public/manifest.json`, icons: the installable app
 - `test/engine.test.mjs`: runs the engine on synthetic signals: `node --test test/engine.test.mjs`
-- Live: https://harp.matzatiapp.co.il (static, served by Caddy from `/srv/harp`)
-- Deploy: `rsync -a --delete public/ /srv/harp/`
+
+## Deploy
+Static, served by Caddy from `/srv/harp`: `rsync -a --delete public/ /srv/harp/`
