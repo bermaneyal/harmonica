@@ -91,7 +91,12 @@ select, input[type=number] { min-height: 44px; padding: 6px 10px; border-radius:
 /* practice */
 .prac { display: grid; gap: 12px; }
 .prac select { width: 100%; }
-.tab { display: grid; gap: 6px; direction: ltr; }
+.tab { position: relative; display: grid; gap: 6px; direction: ltr; max-height: 10.5em; overflow-y: auto; overscroll-behavior: contain; padding: 4px; border-radius: 12px; border: 1px solid var(--line); }
+/* practice: keep the harmonica in view while scrolling, and a compact readout */
+body[data-mode=practice] .harp-card { position: sticky; top: 0; z-index: 5; box-shadow: 0 6px 16px rgba(0,0,0,.12); padding-block: 10px; }
+body[data-mode=practice] .harp-card .legend { display: none; }
+body[data-mode=practice] .readout { min-height: 0; padding-block: 8px; }
+body[data-mode=practice] .readout .big { font-size: 1.25rem; }
 .tline { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; border-radius: 10px; opacity: .55; }
 .tline.cur { opacity: 1; background: var(--bg); }
 .tk { min-width: 38px; padding: 4px 8px; text-align: center; border-radius: 8px; border: 1px solid var(--line); font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -170,7 +175,7 @@ footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 0 
     <button role="tab" data-mode="tuner" aria-selected="false">טיונר</button>
   </nav>
 
-  <section class="card" aria-label="המפוחית">
+  <section class="card harp-card" aria-label="המפוחית">
     <div id="harp" class="harp" dir="ltr"></div>
     <div class="legend"><span class="b">נשיפה (למעלה)</span><span class="d">שאיפה (למטה)</span></div>
   </section>
@@ -650,6 +655,13 @@ function renderTab() {
     const now = !P.done && li === P.li && si === P.si;
     return `<span class="tk ${s.dir} ${done ? 'done' : ''} ${now ? 'now' : ''}">${esc(s.tok)}</span>`;
   }).join('')}</div>`).join('') || '<div class="small" dir="rtl">אין עדיין צעדים בתרגיל הזה</div>';
+  // Keep the current line in the middle of the tab box (scrolls the box, not the page).
+  const box = $('#tab'), cur = box.querySelector('.tline.cur');
+  if (cur) {
+    const top = cur.offsetTop - (box.clientHeight - cur.offsetHeight) / 2;
+    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    box.scrollTo({ top: Math.max(0, top), behavior: smooth ? 'smooth' : 'auto' });
+  } else if (P.done) box.scrollTo({ top: box.scrollHeight });
 }
 
 function renderHint() {
@@ -822,6 +834,7 @@ function stopMic() {
 // ------------------------------------------------------------------ modes & settings
 function setMode(m) {
   mode = m;
+  document.body.dataset.mode = m;
   LS.set('harp-mode', m);
   for (const b of $$('.modes button')) b.setAttribute('aria-selected', String(b.dataset.mode === m));
   $('#p-free').hidden = m === 'tuner';
