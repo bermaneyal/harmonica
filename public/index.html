@@ -110,6 +110,17 @@ body[data-mode=practice] .readout .big { font-size: 1.25rem; }
 .tk.now.b { border-color: var(--blow); background: var(--blow-soft); }
 .tk.now.d { border-color: var(--draw); background: var(--draw-soft); }
 .tk.bad { color: var(--blow); text-decoration: wavy underline; border-style: dashed; }
+.flow { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.flow button[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 700; }
+.tempo { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.tempo input[type=range] { flex: 1 1 120px; accent-color: var(--draw); }
+.tempo label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.tempo .speed { flex: 1 1 100%; }
+.tempo #go { flex: 1 1 140px; }
+.beat { width: 18px; height: 18px; border-radius: 50%; background: var(--line); flex: none; }
+.beat.on { background: var(--ok); }
+.tk.hit { background: var(--ok); border-color: var(--ok); color: #fff; }
+.tk.miss { background: var(--blow-soft); border-color: var(--blow); color: var(--blow); border-style: dashed; }
 .hint { min-height: 1.6em; text-align: center; font-weight: 700; }
 .hint.good { color: var(--ok); }
 .btns { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -194,6 +205,16 @@ footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 0 
     <label>תרגיל
       <select id="ex"></select>
     </label>
+    <div class="flow" role="group" aria-label="אופן התקדמות">
+      <button data-flow="wait">מחכה לי</button>
+      <button data-flow="tempo">לפי קצב</button>
+    </div>
+    <div id="tempoCtl" class="tempo" hidden>
+      <label class="speed">קצב <input id="bpm" type="range" min="40" max="160" step="5"> <output id="bpmv"></output></label>
+      <button id="go" class="primary">▶ התחלה</button>
+      <span id="beat" class="beat" aria-hidden="true"></span>
+      <label><input id="click" type="checkbox"> מטרונום (עם אוזניות)</label>
+    </div>
     <div id="tab" class="tab" dir="ltr"></div>
     <div id="hint" class="hint" aria-live="polite"></div>
     <div class="btns">
@@ -593,6 +614,8 @@ function loadExercise(id) {
 }
 
 function restart() {
+  stopTempo();
+  for (const st of P.lines.flat()) st.res = '';
   Object.assign(P, { prev: null, li: 0, si: 0, holdStart: 0, needRelease: false, done: !P.lines.length, hint: '', good: false });
   if (!P.lines.length) P.hint = P.ex === 'mine' ? 'כתבו טאב בתיבה למטה' : '';
   renderTab(); renderHint(); paint();
@@ -638,6 +661,7 @@ function hintFor(r, s) {
 }
 
 function practiceFeed(st, now) {
+  if (flow === 'tempo') { if (st) tempoHear(st, now); return; }
   const s = curStep();
   if (!s || st === undefined) return;
   if (P.needRelease) {
@@ -658,7 +682,7 @@ function renderTab() {
   $('#tab').innerHTML = P.lines.map((ln, li) => `<div class="tline ${li === P.li ? 'cur' : ''}">${ln.map((s, si) => {
     const done = P.done || li < P.li || (li === P.li && si < P.si);
     const now = !P.done && li === P.li && si === P.si;
-    return `<span class="tk ${s.dir} ${done ? 'done' : ''} ${now ? 'now' : ''}">${esc(s.tok)}</span>`;
+    return `<span class="tk ${s.dir} ${done ? 'done' : ''} ${now ? 'now' : ''} ${s.res || ''}">${esc(s.tok)}</span>`;
   }).join('')}</div>`).join('') || '<div class="small" dir="rtl">אין עדיין צעדים בתרגיל הזה</div>';
   // Keep the current line in the middle of the tab box (scrolls the box, not the page).
   const box = $('#tab'), cur = box.querySelector('.tline.cur');
@@ -672,7 +696,7 @@ function renderTab() {
 function renderHint() {
   const el = $('#hint');
   let t = P.hint;
-  if (!an && !P.done && P.lines.length) t = t || 'הפעילו מיקרופון כדי להתחיל';
+  if (!an && !P.done && flow === 'wait' && P.lines.length) t = t || 'הפעילו מיקרופון כדי להתחיל';
   el.textContent = t;
   el.classList.toggle('good', !!P.good);
 }
@@ -685,6 +709,97 @@ function checkMine() {
   $('#mycheck').innerHTML = !all.length ? '' : bad.length
     ? `<span dir="rtl">לא הבנו: </span>${bad.map((s) => `<span class="tk bad">${esc(s.tok)}</span>`).join(' ')}`
     : `<span dir="rtl">✓ ${all.length} צעדים</span>`;
+}
+
+// ------------------------------------------------------------------ tempo practice
+// Every step is one beat, with a free beat between lines. The tab moves on by
+// itself; each step is just marked as hit or missed.
+const LATENCY = 120; // ms from blowing until the note is detected
+let flow = LS.get('harp-flow', 'wait') === 'tempo' ? 'tempo' : 'wait';
+const R = { on: false, raf: 0, t0: 0, ms: 0, seq: [], beat: -99, cur: -1, mic: false };
+
+function tempoStart() {
+  stopPlayback();
+  restart();
+  if (!P.lines.length) return;
+  R.ms = 60000 / +$('#bpm').value;
+  let b = 0;
+  R.seq = [];
+  P.lines.forEach((ln, li) => { ln.forEach((st, si) => R.seq.push({ st, li, si, beat: b++ })); b++; });
+  R.t0 = performance.now() + 4 * R.ms; // four beats to get ready
+  Object.assign(R, { on: true, beat: -99, cur: -1, mic: !!an });
+  P.done = false;
+  $('#go').textContent = '⏹ עצירה';
+  R.raf = requestAnimationFrame(tempoTick);
+}
+
+function stopTempo() {
+  cancelAnimationFrame(R.raf);
+  R.on = false;
+  $('#go').textContent = '▶ התחלה';
+  $('#beat').classList.remove('on');
+}
+
+const windowOf = (q) => [R.t0 + q.beat * R.ms + LATENCY - 80, R.t0 + (q.beat + 1) * R.ms + LATENCY + 80];
+
+function tempoHear(r, now) {
+  if (!R.on) return;
+  R.mic = true;
+  for (const q of R.seq) {
+    const [from, to] = windowOf(q);
+    if (now >= from && now <= to && q.st.res !== 'hit' && matches(r, q.st)) { q.st.res = 'hit'; renderTab(); break; }
+  }
+}
+
+function tickSound(strong) {
+  ensureAC();
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.frequency.value = strong ? 1500 : 1000;
+  g.gain.setValueAtTime(0.12, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+  o.connect(g); g.connect(ac.destination);
+  o.start(t); o.stop(t + 0.05);
+}
+
+function tempoTick() {
+  const now = performance.now();
+  const beat = Math.floor((now - R.t0) / R.ms);
+  $('#beat').classList.toggle('on', (now - R.t0) - beat * R.ms < 120);
+  if (beat !== R.beat) {
+    R.beat = beat;
+    if ($('#click').checked) tickSound(beat < 0);
+    if (beat < 0) { P.hint = `מתחילים בעוד ${-beat}…`; P.good = false; renderHint(); }
+    else if (P.hint.startsWith('מתחילים')) { P.hint = 'נגנו!'; P.good = true; renderHint(); }
+  }
+  let changed = false;
+  for (const q of R.seq) {
+    if (!q.st.res && R.mic && now > windowOf(q)[1]) { q.st.res = 'miss'; changed = true; }
+  }
+  const i = R.seq.findIndex((q) => now < R.t0 + (q.beat + 1) * R.ms);
+  if (i >= 0 && i !== R.cur) { R.cur = i; P.li = R.seq[i].li; P.si = R.seq[i].si; changed = true; }
+  if (now > windowOf(R.seq[R.seq.length - 1])[1]) { tempoEnd(); return; }
+  if (changed) { renderTab(); paint(); }
+  R.raf = requestAnimationFrame(tempoTick);
+}
+
+function tempoEnd() {
+  stopTempo();
+  P.done = true;
+  P.li = P.lines.length;
+  const hits = R.seq.filter((q) => q.st.res === 'hit').length;
+  P.hint = R.mic ? `סיימתם! פגעתם ב-${hits} מתוך ${R.seq.length} 🎉` : 'סיימתם! הפעילו מיקרופון כדי לקבל ניקוד';
+  P.good = true;
+  renderTab(); renderHint(); paint();
+}
+
+function setFlow(f) {
+  flow = f;
+  LS.set('harp-flow', f);
+  for (const b of $$('[data-flow]')) b.setAttribute('aria-pressed', String(b.dataset.flow === f));
+  $('#tempoCtl').hidden = f !== 'tempo';
+  $('#skip').hidden = f === 'tempo';
+  stopPlayback();
+  restart();
 }
 
 // ------------------------------------------------------------------ playback
@@ -709,6 +824,7 @@ function voice(f, t0, dur, amp) {
 function stopPlayback() { while (timers.length) clearTimeout(timers.pop()); demo = null; }
 
 function playLine() {
+  if (R.on) restart();
   const line = P.lines[P.done ? P.lines.length - 1 : P.li];
   if (!line) return;
   ensureAC();
@@ -840,6 +956,7 @@ function stopMic() {
 function setMode(m) {
   mode = m;
   document.body.dataset.mode = m;
+  if (m !== 'practice' && R.on) restart();
   LS.set('harp-mode', m);
   for (const b of $$('.modes button')) b.setAttribute('aria-selected', String(b.dataset.mode === m));
   $('#p-free').hidden = m === 'tuner';
@@ -876,12 +993,19 @@ function init() {
   $('#play').onclick = playLine;
   $('#restart').onclick = () => { stopPlayback(); restart(); };
   $('#skip').onclick = () => { if (curStep()) { advance(); P.needRelease = false; P.good = false; renderHint(); paint(); } };
+  $('#bpm').value = LS.get('harp-bpm', '70');
+  $('#bpmv').textContent = $('#bpm').value;
+  $('#bpm').oninput = (e) => { $('#bpmv').textContent = e.target.value; LS.set('harp-bpm', e.target.value); if (R.on) restart(); };
+  $('#go').onclick = async () => { if (R.on) { restart(); return; } ensureAC(); if (!an) await startMic(); tempoStart(); };
+  for (const b of $$('[data-flow]')) b.onclick = () => setFlow(b.dataset.flow);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && R.on) restart(); });
   for (const b of $$('.modes button')) b.onclick = () => setMode(b.dataset.mode);
   readColors();
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { readColors(); drawGraph(); });
   window.addEventListener('resize', () => drawGraph());
   buildHarp();
   loadExercise(LS.get('harp-ex', 'chords'));
+  setFlow(flow);
   setMode(mode);
 }
 init();
