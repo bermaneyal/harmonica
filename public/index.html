@@ -103,8 +103,10 @@ body[data-mode=practice] .readout { min-height: 0; padding-block: 8px; }
 body[data-mode=practice] .readout .big { font-size: 1.25rem; }
 .tline { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; border-radius: 10px; opacity: .55; }
 .tline.cur { opacity: 1; background: var(--bg); }
-.lyric { flex-basis: 100%; text-align: left; font-size: .95rem; unicode-bidi: plaintext; }
-.tline.cur .lyric { font-weight: 700; }
+.tk { display: inline-flex; flex-direction: column; align-items: center; }
+.tk bdi { line-height: 1.3; }
+.tk small { font-size: .8rem; font-weight: 500; color: var(--ink); white-space: nowrap; }
+.tk.hit small { color: #fff; }
 .tk { min-width: 38px; padding: 4px 8px; text-align: center; border-radius: 8px; border: 1px solid var(--line); font-weight: 700; font-variant-numeric: tabular-nums; }
 .tk.b { color: var(--blow); } .tk.d { color: var(--draw); }
 .tk.done { background: var(--line); color: var(--muted); }
@@ -231,7 +233,7 @@ footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 0 
     </div>
     <details>
       <summary>✏️ מילים לשיר</summary>
-      <p class="small">שורה אחת לכל שורת טאבים. מה שתכתבו נשמר רק בטלפון הזה.</p>
+      <p class="small">שורה אחת לכל שורת טאבים. רווח בין מילים, מקף בין הברות (<code>Ma-ry had</code>), ו-<code>_</code> לצליל בלי הברה. נשמר רק בטלפון הזה.</p>
       <textarea id="words" dir="auto" rows="5" aria-label="מילים לשיר"></textarea>
     </details>
     <details>
@@ -465,8 +467,10 @@ const EXERCISES = [
   { id: 'mine', name: 'הטאב שלי', tab: null },
 ];
 
-const WORDS = {"buns": ["Hot cross buns", "Hot cross buns", "One a penny, two a penny", "Hot cross buns"], "clair": ["Au clair de la lune", "Mon ami Pierrot", "Prête-moi ta plume", "Pour écrire un mot"], "mary": ["Mary had a little lamb", "Little lamb, little lamb", "Mary had a little lamb", "Its fleece was white as snow"], "jacques": ["אחינו יעקב", "אחינו יעקב", "אל תישן", "אל תישן", "הפעמון מצלצל", "הפעמון מצלצל", "דין דן דון", "דין דן דון"], "twinkle": ["Twinkle, twinkle, little star", "How I wonder what you are", "Up above the world so high", "Like a diamond in the sky", "Twinkle, twinkle, little star", "How I wonder what you are"], "yonatan": ["יונתן", "הקטן", "רץ בבוקר אל הגן", "הוא טיפס", "על העץ", "אפרוחים חיפש"], "london": ["London Bridge is falling down", "Falling down", "Falling down", "London Bridge is falling down", "My fair lady"], "row": ["Row, row, row your boat", "Gently down the stream", "Merrily, merrily, merrily, merrily", "Life is but a dream"], "macdonald": ["Old MacDonald had a farm", "E-I-E-I-O", "And on his farm he had a cow", "E-I-E-I-O"], "birthday": ["Happy birthday to you", "Happy birthday to you", "Happy birthday dear friend", "Happy birthday to you"], "ode": ["Freude, schöner Götterfunken", "Tochter aus Elysium", "Wir betreten feuertrunken", "Himmlische, dein Heiligtum"], "skip": ["Lou, Lou, skip to my Lou", "Lou, Lou, skip to my Lou", "Lou, Lou, skip to my Lou", "Skip to my Lou, my darling"], "susanna": ["I come from Alabama with my banjo on my knee", "I'm going to Louisiana, my true love for to see", "Oh! Susanna, oh don't you cry for me", "For I've come from Alabama with my banjo on my knee"], "bella": ["Una mattina", "mi son svegliato", "O bella ciao, bella ciao, bella ciao, ciao, ciao", "Una mattina mi son svegliato", "e ho trovato l'invasor"], "auld": ["Should auld acquaintance be forgot", "And never brought to mind?", "For auld lang syne, my dear", "For auld lang syne"]};
+const WORDS = {"buns": ["Hot cross buns", "Hot cross buns", "One a pen-ny, two a pen-ny", "Hot cross buns"], "clair": ["Au clair de la lu-ne", "Mon a-mi Pier-rot", "Prê-te-moi ta plu-me", "Pour é-crire un mot"], "mary": ["Ma-ry had a lit-tle lamb", "Lit-tle lamb, lit-tle lamb", "Ma-ry had a lit-tle lamb, its", "fleece was white as snow"], "jacques": ["Frè-re Jac-ques", "Frè-re Jac-ques", "Dor-mez vous?", "Dor-mez vous?", "Son-nez les ma-ti-nes", "Son-nez les ma-ti-nes", "Din, dan, don", "Din, dan, don"], "twinkle": ["Twin-kle, twin-kle, lit-tle star", "How I won-der what you are", "Up a-bove the world so high", "Like a dia-mond in the sky", "Twin-kle, twin-kle, lit-tle star", "How I won-der what you are"], "yonatan": ["יוֹ-נָ-תָן", "הַ-קָּ-טָן", "רָץ בַּ-בֹּ-קֶר אֶל הַ-גָּן", "הוּא טִ-פֵּס", "עַל הָ-עֵץ", "אֶפְ-רוֹ-חִים חִ-פֵּשׂ"], "london": ["Lon-don Bridge is fal-ling down", "Fal-ling down", "Fal-ling down", "Lon-don Bridge is fal-ling down", "My fair la-dy"], "row": ["Row, row, row your boat", "Gent-ly down the stream", "Mer-ri-ly, mer-ri-ly, mer-ri-ly, mer-ri-ly", "Life is but a dream"], "macdonald": ["Old Mac-Do-nald had a farm", "E I E I O", "And on his farm he had a cow", "E I E I O"], "birthday": ["Hap-py birth-day to you", "Hap-py birth-day to you", "Hap-py birth-day dear … …", "Hap-py birth-day to you"], "ode": ["Freu-de, schö-ner Göt-ter-fun-ken", "Toch-ter aus E-ly-si-um", "Wir be-tre-ten feu-er-trun-ken", "Himm-li-sche, dein Hei-lig-tum"], "skip": ["Lost my part-ner, what'll I do?", "Lost my part-ner, what'll I do?", "Lost my part-ner, what'll I do?", "Skip to my Lou, my dar-ling"], "susanna": ["Oh I come from A-la-ba-ma with my ban-jo on my knee", "I'm go-ing to Lou-i-si-a-na my true love for to see", "Oh Su-san-na, oh don't you cry for me", "For I come from A-la-ba-ma with my ban-jo on my knee"], "bella": ["U-na mat-ti-na", "mi son sve-glia-to", "o bel-la ciao, bel-la ciao, bel-la ciao ciao ciao", "Sta-mat-ti-na mi son al-za-to", "e ho tro-va-to l'in-va-sor"], "auld": ["Should auld ac-quain-tance be for-got", "And ne-ver brought to mind?", "Should auld ac-quain-tance be for-got", "And days of auld lang syne"]};
 // Words typed on this phone win over the built-in ones.
+// One entry per note: split on spaces and after hyphens.
+const syllables = (line) => String(line || '').trim().split(/\s+/).filter(Boolean).flatMap((w) => w.split(/(?<=-)/));
 const wordsText = (id) => LS.get('harp-words-' + id, '') || (WORDS[id] || []).join('\n');
 
 let base = +LS.get('harp-key', 60);
@@ -704,11 +708,15 @@ function practiceFeed(st, now) {
 
 function renderTab() {
   const words = wordsText(P.ex).split('\n');
-  $('#tab').innerHTML = P.lines.map((ln, li) => `<div class="tline ${li === P.li ? 'cur' : ''}">${ln.map((s, si) => {
+  $('#tab').innerHTML = P.lines.map((ln, li) => {
+    const syl = syllables(words[li]);
+    // Hebrew words read right to left, so the notes of that line do too.
+    const dir = /[\u0590-\u05FF]/.test(words[li] || '') ? 'rtl' : 'ltr';
+    return `<div class="tline ${li === P.li ? 'cur' : ''}" dir="${dir}">${ln.map((s, si) => {
     const done = P.done || li < P.li || (li === P.li && si < P.si);
     const now = !P.done && li === P.li && si === P.si;
-    return `<span class="tk ${s.dir} ${done ? 'done' : ''} ${now ? 'now' : ''} ${s.res || ''}">${esc(s.tok)}</span>`;
-  }).join('')}${words[li] && words[li].trim() ? `<div class="lyric" dir="auto">${esc(words[li])}</div>` : ''}</div>`).join('') || '<div class="small" dir="rtl">אין עדיין צעדים בתרגיל הזה</div>';
+    return `<span class="tk ${s.dir} ${done ? 'done' : ''} ${now ? 'now' : ''} ${s.res || ''}"><bdi dir="ltr">${esc(s.tok)}</bdi>${syl[si] ? `<small dir="auto">${esc(si === ln.length - 1 ? syl.slice(si).join(' ') : syl[si]).replace(/_/g, '')}</small>` : ''}</span>`;
+  }).join('')}</div>`; }).join('') || '<div class="small" dir="rtl">אין עדיין צעדים בתרגיל הזה</div>';
   // Keep the current line in the middle of the tab box (scrolls the box, not the page).
   const box = $('#tab'), cur = box.querySelector('.tline.cur');
   if (cur) {
