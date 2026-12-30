@@ -134,7 +134,7 @@ body[data-mode=practice] .readout .big { font-size: 1.25rem; }
 .breath { text-align: center; display: grid; gap: 8px; }
 .breath .bar { height: 14px; border-radius: 7px; background: var(--line); overflow: hidden; direction: ltr; }
 .breath .bar div { height: 100%; width: 0; background: var(--ok); }
-.prac.breathing > :not(label:first-child):not(#breath):not(#hint) { display: none !important; }
+.prac.breathing > :not(#breath):not(#hint) { display: none !important; }
 .easy { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .beat { width: 18px; height: 18px; border-radius: 50%; background: var(--line); flex: none; }
 .beat.on { background: var(--ok); }
@@ -219,7 +219,51 @@ body[data-mode=practice] #p-free { display: none; }
 .bubble.long strong { font-size: 2.1rem; }
 .bubble.end strong { background: var(--ok); box-shadow: 0 8px 0 var(--ok-deep); }
 .bubble b { display: block; font-size: 1.6rem; font-weight: 800; }
-body:not(.stand) .btns #play { order: -1; flex-basis: 100%; min-height: 56px; font-size: 1.15rem; background: var(--ok); border-color: var(--ok); color: #fff; box-shadow: 0 5px 0 var(--ok-deep); }
+body:not(.stand) .btns { flex-wrap: nowrap; }
+body:not(.stand) .btns button { flex: 0 0 auto; min-width: 50px; min-height: 52px; padding: 6px 10px; white-space: nowrap; }
+body:not(.stand) .btns #play { flex: 1; font-size: 1.1rem; background: var(--ok); border-color: var(--ok); color: #fff; box-shadow: 0 4px 0 var(--ok-deep); }
+
+/* screens: home, practice, free, tuner, settings */
+#exLabel { display: none !important; }
+.bar { max-width: 760px; width: 100%; margin: 0 auto; padding: 10px 16px 2px; display: flex; align-items: center; gap: 10px; }
+.bar #mic { flex: none; }
+.bar button { min-width: 48px; padding: 6px 10px; font-size: 1.2rem; flex: none; }
+.vtitle { flex: 1; text-align: center; font-weight: 800; color: var(--muted); }
+body[data-mode=home] .bar, body.stand .bar { display: none; }
+body[data-mode=settings] #mic { visibility: hidden; }
+.home { display: grid; gap: 12px; }
+.home .top { padding: 4px 0 0; }
+.home .top h1 { flex: 1; font-size: 1.25rem; }
+.home h2 { margin: 6px 0 0; font-size: 1.3rem; }
+.homestreak { font-weight: 800; white-space: nowrap; }
+#gear { min-width: 48px; padding: 6px; flex: none; }
+#cont { min-height: 56px; font-size: 1.1rem; }
+.songs { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.songs button { display: flex; align-items: center; gap: 12px; text-align: start; padding: 10px 12px; border-radius: 18px; }
+.songs i { width: 46px; height: 46px; flex: none; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; background: var(--line); }
+.songs .passed i { background: var(--ok); color: #fff; }
+.songs .started i { background: var(--blow); color: #fff; }
+.songs small { display: block; font-weight: 400; color: var(--muted); }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 4px; }
+.tiles button { padding: 12px 4px; line-height: 1.6; }
+.settings { display: grid; gap: 14px; }
+.lead { display: grid; gap: 8px; }
+body[data-mode=practice]:not(.stand) { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+body[data-mode=practice]:not(.stand) main { flex: 1; min-height: 0; width: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-block: 6px 12px; }
+body[data-mode=practice]:not(.stand) main > * { flex: none; }
+body[data-mode=practice]:not(.stand) .harp-card { position: static; box-shadow: none; }
+body[data-mode=practice]:not(.stand) #p-practice:not([hidden]) { flex: 1 0 auto; display: flex; flex-direction: column; gap: 8px; }
+body[data-mode=practice]:not(.stand) #tab { flex: 1 1 0; min-height: 110px; max-height: none; align-content: start; }
+body[data-mode=practice]:not(.stand) .bubble strong { width: clamp(72px, 12vh, 104px); height: clamp(72px, 12vh, 104px); font-size: clamp(2.6rem, 7vh, 3.6rem); }
+body[data-mode=practice]:not(.stand) .bubble.long strong { font-size: 1.8rem; }
+#prog:empty { display: none; }
+@media (max-height: 720px) { body[data-mode=practice]:not(.stand) .harp .nl { display: none; } body[data-mode=practice]:not(.stand) .harp-card { padding-block: 8px; } }
+.sheet { width: min(100%, 760px); max-width: 100%; max-height: 85dvh; margin: auto auto 0; padding: 16px; border: 0; border-radius: 26px 26px 0 0; background: var(--card); color: var(--ink); box-shadow: 0 -10px 30px rgba(0,0,0,.25); }
+.sheet[open] { display: grid; gap: 12px; }
+.sheet::backdrop { background: rgba(10, 14, 24, .5); }
+.sheethead { display: flex; align-items: center; justify-content: space-between; }
+.sheethead h2 { margin: 0; }
+body.stand #optsBtn { display: none; }
 
 /* practice stand: a landscape screen to read from a distance */
 #standInfo, #exit, #standMic { display: none; }
@@ -261,33 +305,39 @@ body.stand #exit, body.stand #standMic:not([hidden]) { display: block; }
 </style>
 </head>
 <body>
-<header class="top">
-  <img class="logo" src="/icon-192.png" alt="" width="52" height="52">
-  <div>
-    <h1>מפוחית מקשיבה</h1>
-    <p>נגנו, והאפליקציה תגיד באיזה חור ובאיזה כיוון</p>
-  </div>
+<header id="bar" class="bar">
+  <button id="back" aria-label="חזרה">→</button>
+  <div id="vTitle" class="vtitle"></div>
+  <button id="mic" class="primary" aria-label="מיקרופון">🎤</button>
 </header>
 
 <main>
-  <section class="card controls" aria-label="הגדרות">
-    <div class="row">
-      <button id="mic" class="primary">🎤 הפעלת מיקרופון</button>
-      <button id="install" hidden>📲 התקנה בטלפון</button>
+  <div id="msg" class="msg" role="alert" hidden></div>
+
+  <section id="p-home" class="home" hidden>
+    <div class="top">
+      <img class="logo" src="/icon-192.png" alt="" width="52" height="52">
+      <h1>מפוחית מקשיבה</h1>
+      <span id="homeStreak" class="homestreak"></span>
+      <button id="gear" aria-label="הגדרות">⚙️</button>
     </div>
-    <div class="row">
-      <label class="set">סולם המפוחית <select id="key"></select></label>
-      <label class="set">כיוון A4 <input id="a4" type="range" min="435" max="445" step="1"> <output id="a4v">440</output>&nbsp;Hz</label>
-      <label class="set">מראה <select id="theme"><option value="auto">לפי הטלפון</option><option value="light">☀️ בהיר</option><option value="dark">🌙 כהה</option></select></label>
+    <h2>מה מנגנים היום?</h2>
+    <button id="cont" class="primary"></button>
+    <div id="songs" class="songs"></div>
+    <h2>תרגילים</h2>
+    <div id="drills" class="songs"></div>
+    <div class="tiles">
+      <button data-go="free">🎤<br>חופשי</button>
+      <button data-go="tuner">🎯<br>טיונר</button>
+      <button data-ex="breath">🌬️<br>נשימה</button>
     </div>
-    <div id="msg" class="msg" role="alert" hidden></div>
+    <button id="install" hidden>📲 התקנה בטלפון</button>
   </section>
 
-  <nav class="modes" role="tablist" aria-label="מצב">
-    <button role="tab" data-mode="free" aria-selected="true">חופשי</button>
-    <button role="tab" data-mode="practice" aria-selected="false">תרגול</button>
-    <button role="tab" data-mode="tuner" aria-selected="false">טיונר</button>
-  </nav>
+  <div id="lead" class="lead" hidden>
+    <div id="status" class="status"><div class="progress"><div id="pBar"></div></div><span id="streak"></span></div>
+    <div id="bubble" class="bubble" aria-live="polite"></div>
+  </div>
 
   <section class="card harp-card" aria-label="המפוחית">
     <div id="harp" class="harp" dir="ltr"></div>
@@ -300,7 +350,7 @@ body.stand #exit, body.stand #standMic:not([hidden]) { display: block; }
   </section>
 
   <section id="p-practice" class="card prac" hidden>
-    <label>תרגיל
+    <label id="exLabel">תרגיל
       <select id="ex"></select>
     </label>
     <div id="prog" class="small"></div>
@@ -310,12 +360,6 @@ body.stand #exit, body.stand #standMic:not([hidden]) { display: block; }
       <div id="bNote" class="big idle">—</div>
       <div id="bBest" class="small"></div>
     </div>
-    <div class="flow" role="group" aria-label="אופן התקדמות">
-      <button data-flow="wait">מחכה לי</button>
-      <button data-flow="tempo">לפי קצב</button>
-    </div>
-    <div id="status" class="status"><div class="progress"><div id="pBar"></div></div><span id="streak"></span></div>
-    <div id="bubble" class="bubble" aria-live="polite"></div>
     <div id="standInfo"></div>
     <div id="tempoCtl" class="tempo" hidden>
       <label class="speed">קצב <input id="bpm" type="range" min="40" max="160" step="5"> <output id="bpmv"></output></label>
@@ -328,18 +372,43 @@ body.stand #exit, body.stand #standMic:not([hidden]) { display: block; }
     <div class="btns">
       <button id="exit">✕ יציאה</button>
       <button id="standMic" class="primary">🎤 מיקרופון</button>
-      <button id="play">▶ שמע את השורה</button>
-      <button id="restart">⟲ מההתחלה</button>
-      <button id="skip">דלג ⟵</button>
+      <button id="restart" aria-label="מההתחלה">⟲</button>
+      <button id="play">▶ שמע שורה</button>
+      <button id="skip">דלג</button>
+      <button id="optsBtn" aria-label="אפשרויות תרגול">⚙️</button>
     </div>
-    <button id="standBtn">📺 מסך תרגול לרוחב</button>
-    <label class="easy"><input id="easy" type="checkbox"> מצב סלחני: מספיק שרוב הצליל בחור ובכיוון הנכון</label>
-    <label class="easy"><input id="loop" type="checkbox"> חזרה על שורה: עוברים לבאה רק כשהיא נקייה</label>
     <div id="mine" hidden>
       <label for="mytab"><b>הטאב שלי</b></label>
       <textarea id="mytab" dir="ltr" rows="4" spellcheck="false" placeholder="4 -4 5 -5 6 | 6 -5 5 -4 4"></textarea>
       <div id="mycheck" class="small" aria-live="polite"></div>
     </div>
+  </section>
+
+  <section id="p-tuner" class="card tuner" hidden aria-live="polite">
+    <div id="tNote" class="tnote">—</div>
+    <div id="tName" class="small">נגנו צליל ארוך</div>
+    <div class="meter" aria-hidden="true">
+      <div class="scale"></div><div class="mid"></div><div id="needle" class="needle"></div>
+      <div class="ticks"><span>-50</span><span>-25</span><span>0</span><span>+25</span><span>+50</span></div>
+    </div>
+    <div id="tCents" class="small">&nbsp;</div>
+  </section>
+
+  <section id="p-graph" class="card">
+    <h2>גובה הצליל, 6 שניות אחרונות</h2>
+    <canvas id="graph" aria-label="גרף גובה הצליל לאורך זמן"></canvas>
+    <div class="legend"><span class="b">נשיפה</span><span class="d">שאיפה</span></div>
+  </section>
+
+  <dialog id="opts" class="sheet">
+    <div class="sheethead"><h2>אפשרויות תרגול</h2><button id="closeOpts">סגירה</button></div>
+    <div class="flow" role="group" aria-label="אופן התקדמות">
+      <button data-flow="wait">מחכה לי</button>
+      <button data-flow="tempo">לפי קצב</button>
+    </div>
+    <button id="standBtn">📺 מסך תרגול לרוחב</button>
+    <label class="easy"><input id="easy" type="checkbox"> מצב סלחני: מספיק שרוב הצליל בחור ובכיוון הנכון</label>
+    <label class="easy"><input id="loop" type="checkbox"> חזרה על שורה: עוברים לבאה רק כשהיא נקייה</label>
     <details>
       <summary>✏️ מילים לשיר</summary>
       <p class="small">שורה אחת לכל שורת טאבים. רווח בין מילים, מקף בין הברות (<code>Ma-ry had</code>), ו-<code>_</code> לצליל בלי הברה. נשמר רק בטלפון הזה.</p>
@@ -354,24 +423,16 @@ body.stand #exit, body.stand #standMic:not([hidden]) { display: block; }
         <li>שורה חדשה, או <code>|</code>, מתחילים שורה חדשה</li>
       </ul>
     </details>
-  </section>
+  </dialog>
 
-  <section id="p-tuner" class="card tuner" hidden aria-live="polite">
-    <div id="tNote" class="tnote">—</div>
-    <div id="tName" class="small">נגנו צליל ארוך</div>
-    <div class="meter" aria-hidden="true">
-      <div class="scale"></div><div class="mid"></div><div id="needle" class="needle"></div>
-      <div class="ticks"><span>-50</span><span>-25</span><span>0</span><span>+25</span><span>+50</span></div>
+  <section id="p-settings" class="settings" hidden>
+    <div class="card controls">
+      <div class="row">
+        <label class="set">סולם המפוחית <select id="key"></select></label>
+        <label class="set">כיוון A4 <input id="a4" type="range" min="435" max="445" step="1"> <output id="a4v">440</output>&nbsp;Hz</label>
+        <label class="set">מראה <select id="theme"><option value="auto">לפי הטלפון</option><option value="light">☀️ בהיר</option><option value="dark">🌙 כהה</option></select></label>
+      </div>
     </div>
-    <div id="tCents" class="small">&nbsp;</div>
-  </section>
-
-  <section class="card">
-    <h2>גובה הצליל, 6 שניות אחרונות</h2>
-    <canvas id="graph" aria-label="גרף גובה הצליל לאורך זמן"></canvas>
-    <div class="legend"><span class="b">נשיפה</span><span class="d">שאיפה</span></div>
-  </section>
-
   <section class="card how">
     <h2>איך זה עובד</h2>
     <ol class="steps">
@@ -381,9 +442,8 @@ body.stand #exit, body.stand #standMic:not([hidden]) { display: block; }
       <li><span class="n">4</span><b>אקורדים וכיפופים</b><span class="small">הספקטרום מראה כמה חורים יחד. תו שחסר בטבלה נבדק ככיפוף.</span></li>
     </ol>
   </section>
+  </section>
 </main>
-<footer>מפוחית דיאטונית, 10 חורים · הכול רץ בדפדפן</footer>
-
 <script>
 /* ENGINE-START — pure functions, also loaded by test/engine.test.mjs */
 const BLOW = [0, 4, 7, 12, 16, 19, 24, 28, 31, 36];
@@ -594,8 +654,8 @@ let base = +LS.get('harp-key', 60);
 if (!KEYS.some((k) => k[1] === base)) base = 60;
 let a4 = +LS.get('harp-a4', 440);
 if (!(a4 >= 435 && a4 <= 445)) a4 = 440;
-let mode = LS.get('harp-mode', 'free');
-if (!['free', 'practice', 'tuner'].includes(mode)) mode = 'free';
+const VIEWS = ['home', 'practice', 'free', 'tuner', 'settings'];
+let mode = 'home';
 
 // audio
 let ac = null, an = null, src = null, stream = null, buf = null, spec = null, raf = 0, lastTick = 0, muteUntil = 0;
@@ -794,6 +854,7 @@ function loadExercise(id) {
   $('#p-practice').classList.toggle('breathing', P.ex === 'breath');
   breathReset();
   showProgress();
+  showTitle();
   $('#words').value = wordsText(P.ex);
   if (P.ex === 'mine') { $('#mytab').value = LS.get('harp-mytab', ''); checkMine(); }
   P.lines = parseTab(exText(P.ex), base).map((ln) => ln.filter((s) => s.ok)).filter((ln) => ln.length);
@@ -910,7 +971,7 @@ function practicedToday() {
 }
 function showStreak() {
   const d = stored('harp-days'), n = d.last === dayKey() || d.last === dayKey(1) ? d.n : 0;
-  $('#streak').textContent = `🔥 ${n}`;
+  $('#streak').textContent = $('#homeStreak').textContent = `🔥 ${n}`;
   $('#streak').title = `ימים ברצף: ${n}`;
 }
 
@@ -918,7 +979,7 @@ function renderBubble() {
   const all = P.lines.flat(), s = curStep(), box = $('#bubble');
   const passed = P.done ? all.length : P.lines.slice(0, P.li).flat().length + P.si;
   $('#pBar').style.width = `${all.length ? (100 * passed) / all.length : 0}%`;
-  box.hidden = !all.length;
+  box.hidden = $("#status").hidden = !all.length;
   if (!all.length) return;
   if (!s) { box.className = 'bubble end'; box.innerHTML = '<strong>🎉</strong><div><b>סיימתם!</b></div>'; return; }
   const holes = s.type === 'chord' ? `${s.holes[0]}–${s.holes[s.holes.length - 1]}` : String(s.hole);
@@ -1315,7 +1376,6 @@ async function startMic() {
   buf = new Float32Array(an.fftSize);
   spec = new Float32Array(an.frequencyBinCount);
   const b = $('#mic');
-  b.textContent = '⏹ כיבוי מיקרופון';
   b.classList.remove('primary'); b.classList.add('on');
   $('#standMic').hidden = true;
   lastTick = 0;
@@ -1330,7 +1390,6 @@ function stopMic() {
   stream = src = an = null;
   stable = shown = null; lastKey = ''; streak = 0; T.hist = []; T.lit = [];
   const b = $('#mic');
-  b.textContent = '🎤 הפעלת מיקרופון';
   b.classList.add('primary'); b.classList.remove('on');
   $('#standMic').hidden = false;
   refreshPanels();
@@ -1338,16 +1397,60 @@ function stopMic() {
 
 // ------------------------------------------------------------------ modes & settings
 function setMode(m) {
-  mode = m;
-  document.body.dataset.mode = m;
-  if (m !== 'practice' && R.on) restart();
-  LS.set('harp-mode', m);
-  for (const b of $$('.modes button')) b.setAttribute('aria-selected', String(b.dataset.mode === m));
-  $('#p-free').hidden = m === 'tuner';
-  $('#p-practice').hidden = m !== 'practice';
-  $('#p-tuner').hidden = m !== 'tuner';
+  mode = VIEWS.includes(m) ? m : 'home';
+  document.body.dataset.mode = mode;
+  if (mode !== 'practice') { stopPlayback(); if (R.on) restart(); if (stand.on) exitStand(false); }
+  // The microphone is only open on screens that listen.
+  if (an && (mode === 'home' || mode === 'settings')) stopMic();
+  $('#p-home').hidden = mode !== 'home';
+  $('#p-settings').hidden = mode !== 'settings';
+  $('#lead').hidden = $('#p-practice').hidden = mode !== 'practice';
+  $('#p-free').hidden = mode !== 'free';
+  $('#p-tuner').hidden = mode !== 'tuner';
+  $('#p-graph').hidden = mode !== 'free' && mode !== 'tuner';
+  $('.harp-card').hidden = mode === 'home' || mode === 'settings';
+  if ($('#opts').open) $('#opts').close();
   stable = shown = null; lastKey = ''; streak = 0; T.hist = []; T.lit = [];
+  showTitle();
+  if (mode === 'home') renderHome();
+  if (mode === 'practice') { renderTab(); autoStand(); }
   refreshPanels();
+  window.scrollTo(0, 0);
+}
+
+function showTitle() {
+  const ex = EXERCISES.find((e) => e.id === P.ex);
+  $('#vTitle').textContent = { practice: ex ? ex.name : '', free: 'נגינה חופשית', tuner: 'טיונר', settings: 'הגדרות' }[mode] || '';
+}
+
+// The browser history holds the screen, so the phone's back button returns home.
+function go(view) {
+  if (view === mode) return;
+  history.pushState({ view }, '');
+  setMode(view);
+}
+
+function openExercise(id) {
+  stopPlayback();
+  loadExercise(id);
+  go('practice');
+  if (!an) startMic();
+}
+
+function renderHome() {
+  const all = stored('harp-progress');
+  const card = (e, badge, note) => {
+    const got = all[e.id];
+    const cls = got && got.best >= 90 ? 'passed' : got ? 'started' : '';
+    return `<button class="${cls}" data-ex="${e.id}"><i>${cls === 'passed' ? '✓' : badge}</i><span><b>${esc(e.name.replace(' · קל מאוד', ''))}</b><small>${note}${got ? ` · שיא ${got.best}%` : ''}</small></span></button>`;
+  };
+  const songs = EXERCISES.filter((e) => e.song);
+  $('#songs').innerHTML = songs.map((e, i) => card(e, i + 1, i < songs.length / 3 ? 'קל' : i < (songs.length * 2) / 3 ? 'בינוני' : 'מתקדם')).join('');
+  const about = { chords: ['🎶', 'כמה חורים יחד'], single: ['☝️', 'חור אחד בכל פעם'], scale: ['🪜', 'עולים ויורדים'], bends: ['🌀', 'למתקדמים'], weak: ['💪', 'מה שקשה לכם'], mine: ['✏️', 'טאב שאתם כותבים'] };
+  $('#drills').innerHTML = EXERCISES.filter((e) => about[e.id]).map((e) => card(e, ...about[e.id])).join('');
+  const last = EXERCISES.find((e) => e.id === P.ex);
+  $('#cont').textContent = `▶ המשך: ${last.name}`;
+  showStreak();
 }
 
 function refreshPanels() {
@@ -1387,7 +1490,19 @@ function init() {
   $('#go').onclick = async () => { if (R.on) { restart(); return; } ensureAC(); if (!an) await startMic(); tempoStart(); };
   for (const b of $$('[data-flow]')) b.onclick = () => setFlow(b.dataset.flow);
   document.addEventListener('visibilitychange', () => { if (document.hidden && R.on) restart(); });
-  for (const b of $$('.modes button')) b.onclick = () => setMode(b.dataset.mode);
+  $('#p-home').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.ex) openExercise(b.dataset.ex);
+    else if (b.dataset.go) { go(b.dataset.go); if (!an) startMic(); }
+    else if (b.id === 'gear') go('settings');
+    else if (b.id === 'cont') openExercise(P.ex);
+  };
+  $('#back').onclick = () => (history.state && history.state.view ? history.back() : setMode('home'));
+  window.addEventListener('popstate', (e) => setMode(e.state ? e.state.view : 'home'));
+  $('#optsBtn').onclick = () => $('#opts').showModal();
+  $('#closeOpts').onclick = () => $('#opts').close();
+  $('#opts').onclick = (e) => { if (e.target === $('#opts')) $('#opts').close(); };
   readColors();
   const repaint = () => { applyTheme(); readColors(); drawGraph(); };
   $('#theme').value = LS.get('harp-theme', 'auto');
@@ -1397,14 +1512,14 @@ function init() {
   buildHarp();
   loadExercise(LS.get('harp-ex', 'chords'));
   setFlow(flow);
-  setMode(mode);
+  setMode(history.state ? history.state.view : 'home');
   $('#easy').checked = easy;
   $('#easy').onchange = (e) => { easy = e.target.checked; recent = []; LS.set('harp-easy', easy ? '1' : ''); renderTab(); };
   showStreak();
   $('#loop').checked = loopLine;
   $('#loop').onchange = (e) => { loopLine = e.target.checked; LS.set('harp-loop', loopLine ? '1' : ''); if (R.on) restart(P.li); else renderTab(); };
   $('#tab').onclick = (e) => { const ln = e.target.closest('.tline'); if (ln) { stopPlayback(); restart(+ln.dataset.li); } };
-  $('#standBtn').onclick = () => enterStand(true);
+  $('#standBtn').onclick = () => { $('#opts').close(); enterStand(true); };
   $('#exit').onclick = () => exitStand(true);
   $('#standMic').onclick = standMic;
   sideways.addEventListener('change', autoStand);
