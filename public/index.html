@@ -230,7 +230,14 @@ body:not(.stand) .btns #play { flex: 1; font-size: 1.1rem; background: var(--ok)
 .bar button { min-width: 48px; padding: 6px 10px; font-size: 1.2rem; flex: none; }
 .vtitle { flex: 1; text-align: center; font-weight: 800; color: var(--muted); }
 body[data-mode=home] .bar, body.stand .bar { display: none; }
-body[data-mode=settings] #mic, body[data-mode=songs] #mic { visibility: hidden; }
+body[data-mode=settings] #mic, body[data-mode=songs] #mic, body[data-mode=log] #mic { visibility: hidden; }
+.week { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
+.week b { display: block; font-size: 1.8rem; font-weight: 800; }
+.week small { color: var(--muted); }
+.history { padding-block: 4px; }
+.history > div { display: grid; padding: 8px 0; }
+.history > div + div { border-top: 1px solid var(--line); }
+.history small { color: var(--muted); }
 .home { display: grid; gap: 10px; }
 .home .top { padding: 0; gap: 10px; }
 .home .top .logo { width: 36px; height: 36px; }
@@ -359,6 +366,7 @@ body.stand.sheetview.words #tab .tk small { display: block; }
       <button data-ex="breath"><i aria-hidden="true">🌬️</i><b>תרגיל נשימה</b></button>
       <button data-go="free"><i aria-hidden="true">🎤</i><b>נגינה חופשית</b></button>
       <button data-go="tuner"><i aria-hidden="true">🎯</i><b>טיונר</b></button>
+      <button data-page="log"><i aria-hidden="true">📒</i><b>התרגולים שלי</b></button>
     </nav>
     <button id="install" hidden>📲 התקנה בטלפון</button>
   </section>
@@ -468,6 +476,21 @@ body.stand.sheetview.words #tab .tk small { display: block; }
       </ul>
     </details>
   </dialog>
+
+  <section id="p-log" class="settings" hidden>
+    <div class="card week">
+      <div><b id="weekCount">0</b><small>תרגולים השבוע</small></div>
+      <div><b id="weekMin">0</b><small>דקות השבוע</small></div>
+      <div><b id="weekStreak">0</b><small>ימים ברצף</small></div>
+    </div>
+    <button id="copyLog" class="primary">📋 העתק סיכום ל־Muse</button>
+    <button id="downLog">⬇️ הורד JSON</button>
+    <div id="logMsg" class="small" aria-live="polite"></div>
+    <textarea id="logText" dir="ltr" rows="6" readonly hidden></textarea>
+    <div id="history" class="card history"></div>
+    <p class="small">נשמר רק בטלפון הזה, בלי הקלטות. הסיכום יוצא ממנו רק כשאתם מעתיקים או מורידים.</p>
+    <button id="delLog">מחק היסטוריה</button>
+  </section>
 
   <section id="p-settings" class="settings" hidden>
     <div class="card controls">
@@ -698,7 +721,7 @@ let base = +LS.get('harp-key', 60);
 if (!KEYS.some((k) => k[1] === base)) base = 60;
 let a4 = +LS.get('harp-a4', 440);
 if (!(a4 >= 435 && a4 <= 445)) a4 = 440;
-const VIEWS = ['home', 'songs', 'practice', 'free', 'tuner', 'settings'];
+const VIEWS = ['home', 'songs', 'practice', 'free', 'tuner', 'settings', 'log'];
 let mode = 'home';
 
 // audio
@@ -786,6 +809,7 @@ function feed(r, now) {
   if (streak >= 2) stable = r;
   if (stable) { shown = stable; shownAt = now; } else if (shown && now - shownAt > 250) shown = null;
   if (stable && streak >= 2) addPoints(stable, now);
+  if (r) logHeard(k, streak === 2 && !!k);
   if (mode === 'practice') practiceFeed(streak >= 2 ? stable : undefined, now, r);
   if (mode !== 'tuner') renderFree();
   if (mode === 'practice') renderHint();
@@ -857,7 +881,7 @@ function noteResult(s, ok) {
   if (v > 0) w[s.tok] = v; else delete w[s.tok];
   save('harp-weak', w);
 }
-function markError(s) { if (!s.err) { s.err = true; noteResult(s, false); } }
+function markError(s) { if (!s.err) { s.err = true; noteResult(s, false); countError(s); } }
 
 function weakTab() {
   const toks = Object.entries(stored('harp-weak')).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([t]) => t);
@@ -890,6 +914,7 @@ function exText(id) {
 }
 
 function loadExercise(id) {
+  endVisit();
   P.ex = EXERCISES.some((e) => e.id === id) ? id : 'chords';
   LS.set('harp-ex', P.ex);
   $('#ex').value = P.ex;
@@ -909,7 +934,7 @@ function loadExercise(id) {
 function restart(from = loopLine ? P.li : 0) {
   stopTempo();
   if (from >= P.lines.length) from = 0;
-  for (const st of P.lines.flat()) { st.res = ''; st.err = false; }
+  for (const st of P.lines.flat()) { st.res = ''; st.err = false; st.counted = false; }
   Object.assign(P, { prev: null, li: from, si: 0, full: from === 0, holdStart: 0, wrongAt: 0, needRelease: false, done: !P.lines.length, hint: '', good: false });
   if (!P.lines.length) P.hint = { mine: 'כתבו טאב בתיבה למטה', weak: 'עדיין אין נתונים. תרגלו כמה שירים, והאפליקציה תזכור איפה קשה', breath: 'החזיקו צליל אחד כמה שאפשר, בנשיפה או בשאיפה' }[P.ex] || '';
   renderTab(); renderHint(); paint();
@@ -929,6 +954,7 @@ function advance() {
   const prev = curStep();
   if (!prev) return;
   practicedToday();
+  countDone(prev, skipping);
   if (!prev.err) noteResult(prev, true);
   P.prev = prev;
   P.holdStart = P.wrongAt = 0;
@@ -944,6 +970,7 @@ function advance() {
   if (P.li >= P.lines.length) {
     P.done = true; P.hint = 'כל הכבוד! סיימתם את התרגיל 🎉';
     const all = P.lines.flat();
+    if (visit && (P.full || loopLine)) visit.completed = true;
     if (P.full && !loopLine) record(Math.round(100 * all.filter((s) => !s.err).length / all.length));
   } else { P.needRelease = sameStep(prev, curStep()); P.hint = said; }
   P.good = true;
@@ -1116,7 +1143,7 @@ function tempoHear(r, now) {
   R.mic = true;
   for (const q of R.seq) {
     const [from, to] = windowOf(q);
-    if (now >= from && now <= to && q.st.res !== 'hit' && matches(r, q.st)) { q.st.res = 'hit'; renderTab(); break; }
+    if (now >= from && now <= to && q.st.res !== 'hit' && matches(r, q.st)) { q.st.res = 'hit'; countDone(q.st); renderTab(); break; }
   }
 }
 
@@ -1142,7 +1169,7 @@ function tempoTick() {
   }
   let changed = false;
   for (const q of R.seq) {
-    if (!q.st.res && R.mic && now > windowOf(q)[1]) { q.st.res = 'miss'; changed = true; }
+    if (!q.st.res && R.mic && now > windowOf(q)[1]) { q.st.res = 'miss'; changed = true; if (visit) { countError(q.st); q.st.counted = false; } }
   }
   const i = R.seq.findIndex((q) => now < R.t0 + (q.beat + 1) * R.ms);
   if (i >= 0 && i !== R.cur) { R.cur = i; P.li = R.seq[i].li; P.si = R.seq[i].si; changed = true; }
@@ -1157,6 +1184,7 @@ function tempoEnd() {
   // A run with nothing right is most likely nobody playing: don't learn from it.
   if (hits) practicedToday();
   if (hits) for (const q of R.seq) noteResult(q.st, q.st.res === 'hit');
+  if (visit && hits && (loopLine ? hits === R.seq.length && P.li === P.lines.length - 1 : P.full)) visit.completed = true;
   if (loopLine) {
     const clean = hits === R.seq.length, next = P.li + (clean ? 1 : 0);
     if (next < P.lines.length) {
@@ -1211,16 +1239,161 @@ function breathFeed(r, now) {
       if (secs >= 3) practicedToday();
       if (secs >= 1 && secs > (best[B.dir] || 0)) { best[B.dir] = Math.round(secs * 10) / 10; save('harp-breath', best); showBreathBest(); }
     }
-    Object.assign(B, { key, dir, start: now, last: now, cents: [] });
+    Object.assign(B, { key, dir, start: now, last: now, cents: [], counted: false });
     if (!key) return; // the last time and bar stay on screen
   }
   const secs = (B.last - B.start) / 1000;
+  const v = visit;
+  if (v && secs >= 1) {
+    if (!B.counted) { B.counted = true; v.attempts++; v.correct++; }
+    v.longest = Math.max(v.longest, secs);
+  }
   $('#bTime').textContent = secs.toFixed(1);
   $('#bBar').style.width = `${Math.min(100, secs * 10)}%`;
   const avg = B.cents.reduce((a, v) => a + v, 0) / (B.cents.length || 1);
   const wobble = Math.sqrt(B.cents.reduce((a, v) => a + (v - avg) ** 2, 0) / (B.cents.length || 1));
   const what = r.type === 'chord' ? `${DIRN[dir]} ${span(r.holes)}` : `${DIRN[dir]} ${r.opts[0].hole}`;
   $('#bNote').textContent = B.cents.length > 5 ? `${what} · ${wobble < 8 ? 'יציב ✓' : 'מתנדנד'}` : what;
+}
+
+// ------------------------------------------------------------------ practice log
+// One summary per visit to an activity. Numbers only: no audio, no note stream.
+const LOG_KEY = 'harp.practiceSessions.v1';
+const IDLE = 180000, GRACE = 5000;
+let visit = null, skipping = false;
+let held = { key: '', since: 0, seen: 0 };
+
+const sessions = () => { try { const a = JSON.parse(LS.get(LOG_KEY, '[]')); return Array.isArray(a) ? a : []; } catch { return []; } };
+
+function isoLocal(ms) {
+  const d = new Date(ms), off = -d.getTimezoneOffset(), two = (n) => String(Math.floor(Math.abs(n))).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}${off < 0 ? '-' : '+'}${two(off / 60)}:${two(off % 60)}`;
+}
+
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (+c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))).toString(16)));
+
+function activity() {
+  if (mode === 'free') return { activityType: 'free', activityId: 'free', activityTitle: 'נגינה חופשית' };
+  if (mode === 'tuner') return { activityType: 'tuner', activityId: 'tuner', activityTitle: 'טיונר' };
+  if (mode !== 'practice') return null;
+  if (P.ex === 'breath') return { activityType: 'breathing', activityId: 'breathing', activityTitle: 'תרגיל נשימה' };
+  const e = EXERCISES.find((x) => x.id === P.ex), type = e.song ? 'song' : 'exercise';
+  return { activityType: type, activityId: `${type}-${e.id}`, activityTitle: e.name };
+}
+
+/** The current visit's record, opened on the first sound or step. */
+function touch() {
+  const t = Date.now();
+  if (visit && t - visit.last > IDLE) endVisit();
+  if (!visit) {
+    const a = activity();
+    if (!a) return null;
+    visit = { ...a, id: uuid(), start: t, last: t, heard: 0, active: 0, key: KEYS.find((k) => k[1] === base)[0], a4, attempts: 0, correct: 0, skipped: 0, completed: false, errors: {}, tries: {}, bends: 0, bent: 0, longest: 0, notes: 0 };
+  }
+  visit.last = t;
+  return visit;
+}
+
+/** A detected sound. Gaps of up to five seconds between sounds count as playing. */
+function logHeard(key, onset) {
+  const v = touch();
+  if (!v) return;
+  const t = Date.now();
+  if (v.heard && t - v.heard <= GRACE) v.active += t - v.heard;
+  v.heard = t;
+  const same = key === held.key && t - held.seen < 250;
+  if (onset === undefined ? !same : onset) v.notes++;
+  if (same) { held.seen = t; v.longest = Math.max(v.longest, (t - held.since) / 1000); }
+  else held = { key, since: t, seen: t };
+}
+
+const holesOf = (st) => (st.type === 'chord' ? st.holes : [st.hole]);
+
+// Each step counts as one attempt, however many tries it takes.
+function countAttempt(st) {
+  const v = touch();
+  if (v && !st.counted) {
+    st.counted = true;
+    v.attempts++;
+    for (const h of holesOf(st)) v.tries[h] = (v.tries[h] || 0) + 1;
+    if (st.bend) v.bends++;
+  }
+  return v;
+}
+function countError(st) {
+  const v = countAttempt(st);
+  if (v) for (const h of holesOf(st)) v.errors[h] = (v.errors[h] || 0) + 1;
+}
+function countDone(st, skipped) {
+  const v = countAttempt(st);
+  st.counted = false;
+  if (!v) return;
+  if (skipped) v.skipped++;
+  else { v.correct++; if (st.bend) v.bent++; }
+}
+
+function toRecord(v) {
+  const free = v.activityType === 'free' || v.activityType === 'tuner';
+  const hard = Object.keys(v.errors).filter((h) => v.errors[h] >= 2 && v.errors[h] / v.tries[h] >= 0.3).sort((a, b) => v.errors[b] - v.errors[a]).map(Number);
+  return {
+    schemaVersion: 1, id: v.id, startedAt: isoLocal(v.start), endedAt: isoLocal(v.last), activeSeconds: Math.round(v.active / 1000),
+    activityType: v.activityType, activityId: v.activityId, activityTitle: v.activityTitle, harmonicaKey: v.key, a4Reference: v.a4,
+    attempts: free ? v.notes : v.attempts, correct: v.correct, skipped: v.skipped, completed: v.completed, hardHoles: hard,
+    ...(Object.keys(v.errors).length && { holeErrors: v.errors }),
+    ...(v.bends && { bendsAttempted: v.bends, bendsSucceeded: v.bent }),
+    ...(v.longest >= 0.5 && { longestHoldSeconds: Math.round(v.longest * 10) / 10 }),
+    ...(v.notes && { notesPlayed: v.notes }),
+  };
+}
+
+// Writes (or rewrites) the visit, unless there was too little to be worth keeping.
+function saveVisit() {
+  if (!visit) return;
+  const r = toRecord(visit);
+  if (r.activeSeconds < 20 && r.attempts < 5) return;
+  LS.set(LOG_KEY, JSON.stringify([...sessions().filter((x) => x.id !== r.id), r].slice(-500)));
+}
+function endVisit() {
+  saveVisit();
+  visit = null;
+  held = { key: '', since: 0, seen: 0 };
+}
+
+const exportJSON = () => JSON.stringify({ schemaVersion: 1, exportedAt: isoLocal(Date.now()), app: 'harp.matzatiapp.co.il', sessions: sessions().filter((r) => Date.now() - Date.parse(r.startedAt) <= 30 * 864e5) }, null, 2);
+
+function renderLog() {
+  const all = sessions(), week = all.filter((r) => Date.now() - Date.parse(r.startedAt) <= 7 * 864e5);
+  const d = stored('harp-days'), days = d.last === dayKey() || d.last === dayKey(1) ? d.n : 0;
+  $('#weekCount').textContent = week.length;
+  $('#weekMin').textContent = Math.round(week.reduce((a, r) => a + r.activeSeconds, 0) / 60);
+  $('#weekStreak').textContent = days;
+  $('#history').innerHTML = all.slice(-15).reverse().map((r) => {
+    const when = new Date(r.startedAt).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const long = r.activeSeconds < 60 ? `${r.activeSeconds} שנ׳` : `${Math.round(r.activeSeconds / 60)} דק׳`;
+    const score = ['song', 'exercise'].includes(r.activityType) && r.attempts ? ` · ${r.correct} מתוך ${r.attempts}` : '';
+    return `<div><b><bdi>${esc(r.activityTitle)}</bdi></b><small>${when} · ${long}${score}</small></div>`;
+  }).join('') || '<p>עדיין אין תרגולים. רשומה נשמרת אחרי 20 שניות נגינה או 5 צלילים.</p>';
+}
+
+async function copyLog() {
+  const text = exportJSON();
+  try { await navigator.clipboard.writeText(text); $('#logMsg').textContent = 'הועתק ✓ אפשר להדביק בצ׳אט עם Muse'; }
+  catch { const t = $('#logText'); t.hidden = false; t.value = text; t.select(); $('#logMsg').textContent = 'סמנו והעתיקו מהתיבה'; }
+}
+function downloadLog() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([exportJSON()], { type: 'application/json' }));
+  a.download = `harp-practice-${dayKey()}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function deleteLog() {
+  if (!confirm('למחוק את כל היסטוריית התרגולים?')) return;
+  visit = null;
+  LS.set(LOG_KEY, '[]');
+  $('#logMsg').textContent = 'ההיסטוריה נמחקה';
+  $('#logText').hidden = true;
+  renderLog();
 }
 
 // ------------------------------------------------------------------ practice stand
@@ -1351,6 +1524,7 @@ function tunerFeed(x, now) {
     return;
   }
   const m = midiOf(y.f, a4);
+  logHeard(`t${Math.round(m)}`);
   if (T.hist.length && Math.abs(m - median(T.hist)) > 0.6) T.hist = [];
   T.hist.push(m);
   if (T.hist.length > 7) T.hist.shift();
@@ -1450,24 +1624,27 @@ function stopMic() {
 
 // ------------------------------------------------------------------ modes & settings
 function setMode(m) {
+  endVisit();
   mode = VIEWS.includes(m) ? m : 'home';
   document.body.dataset.mode = mode;
   if (mode !== 'practice') { stopPlayback(); if (R.on) restart(); if (stand.on) exitStand(false); }
   // The microphone is only open on screens that listen.
-  if (an && (mode === 'home' || mode === 'songs' || mode === 'settings')) stopMic();
+  if (an && ['home', 'songs', 'settings', 'log'].includes(mode)) stopMic();
   $('#p-home').hidden = mode !== 'home';
   $('#p-settings').hidden = mode !== 'settings';
+  $('#p-log').hidden = mode !== 'log';
   $('#p-songs').hidden = mode !== 'songs';
   $('#lead').hidden = $('#p-practice').hidden = mode !== 'practice';
   $('#p-free').hidden = mode !== 'free';
   $('#p-tuner').hidden = mode !== 'tuner';
   $('#p-graph').hidden = mode !== 'free' && mode !== 'tuner';
-  $('.harp-card').hidden = mode === 'home' || mode === 'songs' || mode === 'settings';
+  $('.harp-card').hidden = ['home', 'songs', 'settings', 'log'].includes(mode);
   if ($('#opts').open) $('#opts').close();
   stable = shown = null; lastKey = ''; streak = 0; T.hist = []; T.lit = [];
   showTitle();
   if (mode === 'home') renderHome();
   if (mode === 'songs') renderList();
+  if (mode === 'log') { $('#logMsg').textContent = ''; $('#logText').hidden = true; renderLog(); }
   if (mode === 'practice') { renderTab(); autoStand(); }
   refreshPanels();
   window.scrollTo(0, 0);
@@ -1476,7 +1653,7 @@ function setMode(m) {
 function showTitle() {
   const ex = EXERCISES.find((e) => e.id === P.ex);
   $('#sheetBtn').hidden = mode !== 'practice' || P.ex === 'breath';
-  $('#vTitle').textContent = { practice: ex ? ex.name : '', songs: filter === 'drills' ? 'תרגילים' : 'שירים', free: 'נגינה חופשית', tuner: 'טיונר', settings: 'הגדרות' }[mode] || '';
+  $('#vTitle').textContent = { practice: ex ? ex.name : '', songs: filter === 'drills' ? 'תרגילים' : 'שירים', free: 'נגינה חופשית', tuner: 'טיונר', settings: 'הגדרות', log: 'התרגולים שלי' }[mode] || '';
 }
 
 // The browser history holds the screen, so the phone's back button returns home.
@@ -1553,7 +1730,7 @@ function init() {
   $('#mic').onclick = () => (an ? stopMic() : startMic());
   $('#play').onclick = playLine;
   $('#restart').onclick = () => { stopPlayback(); restart(0); };
-  $('#skip').onclick = () => { if (curStep()) { markError(curStep()); advance(); P.needRelease = false; P.good = false; renderHint(); paint(); } };
+  $('#skip').onclick = () => { if (curStep()) { markError(curStep()); skipping = true; advance(); skipping = false; P.needRelease = false; P.good = false; renderHint(); paint(); } };
   $('#bpm').value = LS.get('harp-bpm', '70');
   $('#bpmv').textContent = $('#bpm').value;
   $('#bpm').oninput = (e) => { $('#bpmv').textContent = e.target.value; LS.set('harp-bpm', e.target.value); if (R.on) restart(); };
@@ -1567,10 +1744,18 @@ function init() {
     else if (b.dataset.f) { filter = b.dataset.f; $('#search').value = ''; renderList(); }
     else if (b.dataset.ex) openExercise(b.dataset.ex);
     else if (b.dataset.go) { go(b.dataset.go); if (!an) startMic(); }
+    else if (b.dataset.page) go(b.dataset.page);
     else if (b.id === 'gear') go('settings');
     else if (b.id === 'cont') openExercise(P.ex);
   };
   $('#search').oninput = renderList;
+  $('#copyLog').onclick = copyLog;
+  $('#downLog').onclick = downloadLog;
+  $('#delLog').onclick = deleteLog;
+  // Closing or leaving the tab must not lose a visit.
+  window.addEventListener('pagehide', saveVisit);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveVisit(); });
+  setInterval(() => { if (visit && Date.now() - visit.last > IDLE) endVisit(); else saveVisit(); }, 10000);
   $('#back').onclick = () => (history.state && history.state.view ? history.back() : setMode('home'));
   window.addEventListener('popstate', (e) => setMode(e.state ? e.state.view : 'home'));
   $('#optsBtn').onclick = () => $('#opts').showModal();
