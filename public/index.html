@@ -121,6 +121,7 @@ body[data-mode=practice] .readout .big { font-size: 1.25rem; }
 .tempo label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .tempo .speed { flex: 1 1 100%; }
 .tempo #go { flex: 1 1 140px; }
+.easy { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .beat { width: 18px; height: 18px; border-radius: 50%; background: var(--line); flex: none; }
 .beat.on { background: var(--ok); }
 .tk.hit { background: var(--ok); border-color: var(--ok); color: #fff; }
@@ -248,6 +249,7 @@ body.stand #exit, body.stand #standMic:not([hidden]) { display: block; }
     </div>
     <button id="standBtn">📺 מסך תרגול לרוחב</button>
     <div id="standInfo"></div>
+    <label class="easy"><input id="easy" type="checkbox"> מצב סלחני: מספיק שרוב הצליל בחור ובכיוון הנכון</label>
     <div id="tempoCtl" class="tempo" hidden>
       <label class="speed">קצב <input id="bpm" type="range" min="40" max="160" step="5"> <output id="bpmv"></output></label>
       <button id="go" class="primary">▶ התחלה</button>
@@ -432,7 +434,8 @@ function findChord(L, top, floor, spec, binHz, base, a4) {
         let sum = 0;
         for (let k = h; k <= e; k++) { holes.push(k); sum += L[dir][k]; }
         const score = sum / holes.length;
-        if (!best || score > best.score) best = { type: 'chord', dir, holes, score };
+        const amps = holes.map((k) => 10 ** (L[dir][k] / 20)), total = amps.reduce((a, v) => a + v, 0);
+        if (!best || score > best.score) best = { type: 'chord', dir, holes, score, share: amps.map((v) => v / total) };
       }
     }
   }
@@ -462,6 +465,11 @@ function parseTok(tok, base) {
   }
   if (bend && !(BENDS[dir][h1] >= bend)) return { tok, ok: false };
   return { tok, ok: true, type: 'note', dir, hole: h1, bend, midi: base + LAYOUT[dir][h1 - 1] - bend };
+}
+/** Forgiving match for a single-hole step: that hole is more than half of what sounds. */
+function mostly(r, s) {
+  if (!r || !s || r.type !== 'chord' || s.type !== 'note' || s.bend || r.dir !== s.dir) return false;
+  return r.share[r.holes.indexOf(s.hole)] > 0.5;
 }
 /* ENGINE-END */
 
@@ -602,7 +610,7 @@ function feed(r, now) {
   if (streak >= 2) stable = r;
   if (stable) { shown = stable; shownAt = now; } else if (shown && now - shownAt > 250) shown = null;
   if (stable && streak >= 2) addPoints(stable, now);
-  if (mode === 'practice') practiceFeed(streak >= 2 ? stable : undefined, now);
+  if (mode === 'practice') practiceFeed(streak >= 2 ? stable : undefined, now, r);
   if (mode !== 'tuner') renderFree();
   if (mode === 'practice') renderHint();
   paint();
@@ -692,7 +700,7 @@ const sameStep = (a, b) => a && b && a.type === b.type && a.dir === b.dir && (a.
 
 function matches(r, s) {
   if (!r || !s) return false;
-  if (s.type === 'note') return r.type === 'note' && r.midi === s.midi;
+  if (s.type === 'note') return (r.type === 'note' && r.midi === s.midi) || (easy && mostly(r, s));
   return r.type === 'chord' && r.dir === s.dir && r.holes.filter((h) => s.holes.includes(h)).length >= 2;
 }
 
@@ -725,10 +733,24 @@ function hintFor(r, s) {
   return `ניגנתם ${noteName(r.midi).he}, צריך ${DIRN[s.dir]} ${s.hole}`;
 }
 
-function practiceFeed(st, now) {
+// Forgiving mode also looks at the raw frames, so a flickering sound still counts
+// once more than half of the last quarter second is the right one.
+let easy = LS.get('harp-easy', '') === '1';
+let recent = [];
+function mostlyRight(r, s, now) {
+  if (!r) { recent = []; return false; }
+  if (recent.length && recent[0].s !== s) recent = [];
+  recent.push({ s, t: now, ok: matches(r, s) });
+  while (now - recent[0].t > 250) recent.shift();
+  return now - recent[0].t >= 200 && recent.filter((f) => f.ok).length > recent.length / 2;
+}
+
+function practiceFeed(st, now, raw) {
   if (flow === 'tempo') { if (st) tempoHear(st, now); return; }
   const s = curStep();
-  if (!s || st === undefined) return;
+  if (!s) return;
+  if (easy && !P.needRelease && mostlyRight(raw, s, now)) { recent = []; advance(); return; }
+  if (st === undefined) return;
   if (P.needRelease) {
     if (!st || !matches(st, s)) P.needRelease = false;
     else return;
@@ -755,7 +777,7 @@ function renderTab() {
     return `<span class="tk ${s.dir} ${done ? 'done' : ''} ${now ? 'now' : ''} ${s.res || ''}"><bdi dir="ltr">${esc(s.tok)}</bdi>${syl[si] ? `<small dir="auto">${esc(si === ln.length - 1 ? syl.slice(si).join(' ') : syl[si]).replace(/_/g, '')}</small>` : ''}</span>`;
   }).join('')}</div>`; }).join('') || '<div class="small" dir="rtl">אין עדיין צעדים בתרגיל הזה</div>';
   const ex = EXERCISES.find((e) => e.id === P.ex);
-  $('#standInfo').textContent = `${ex ? ex.name : ''} · שורה ${Math.min(P.li + 1, P.lines.length)} מתוך ${P.lines.length}`;
+  $('#standInfo').textContent = `${ex ? ex.name : ''} · שורה ${Math.min(P.li + 1, P.lines.length)} מתוך ${P.lines.length}${easy ? ' · סלחני' : ''}`;
   if (stand.on) { fitStand(); return; }
   // Keep the current line in the middle of the tab box (scrolls the box, not the page).
   const box = $('#tab'), cur = box.querySelector('.tline.cur');
@@ -1152,6 +1174,8 @@ function init() {
   loadExercise(LS.get('harp-ex', 'chords'));
   setFlow(flow);
   setMode(mode);
+  $('#easy').checked = easy;
+  $('#easy').onchange = (e) => { easy = e.target.checked; recent = []; LS.set('harp-easy', easy ? '1' : ''); renderTab(); };
   $('#standBtn').onclick = () => enterStand(true);
   $('#exit').onclick = () => exitStand(true);
   $('#standMic').onclick = standMic;

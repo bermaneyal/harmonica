@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 
 const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8')
 const code = html.slice(html.indexOf('/* ENGINE-START'), html.indexOf('/* ENGINE-END */'))
-const E = new Function(`${code}; return { yin, hear, holesFor, parseTab, midiOf, BENDS }`)()
+const E = new Function(`${code}; return { yin, hear, holesFor, parseTab, midiOf, BENDS, mostly, findChord }`)()
 
 const FS = 48000, N = 8192, A4 = 440
 
@@ -159,4 +159,23 @@ test('all built-in exercises parse cleanly', () => {
   const tabs = [...html.matchAll(/tab: (['"])(.*?)\1 \}/g)].map((m) => m[2])
   assert.ok(tabs.length >= 9)
   for (const t of tabs) for (const s of E.parseTab(t, 60).flat()) assert.ok(s.ok, `${t}: ${s.tok}`)
+})
+
+test('forgiving: the hole must be more than half of what sounds', () => {
+  const r = { type: 'chord', dir: 'b', holes: [3, 4], share: [0.3, 0.7] }
+  const step = (tok) => E.parseTab(tok, 60)[0][0]
+  assert.equal(E.mostly(r, step('4')), true)
+  assert.equal(E.mostly(r, step('3')), false)
+  assert.equal(E.mostly(r, step('-4')), false)
+  assert.equal(E.mostly(r, step('5')), false)
+})
+
+test('forgiving: a louder target hole with a leaking neighbour passes, the neighbour does not', () => {
+  const strong = tone([523.25]), weak = tone([392]) // holes 4 and 3 blow on a C harp
+  const mix = strong.map((v, i) => v + 0.45 * weak[i])
+  const r = E.hear(mix.subarray(N - 4096), spectrum(mix), FS / N, FS, 60, A4)
+  const step = (tok) => E.parseTab(tok, 60)[0][0]
+  assert.equal(r.type, 'chord')
+  assert.equal(E.mostly(r, step('4')), true)
+  assert.equal(E.mostly(r, step('3')), false)
 })
