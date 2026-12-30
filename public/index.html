@@ -14,6 +14,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script>
+  function applyTheme() {
+    let t = null;
+    try { t = localStorage.getItem('harp-theme'); } catch {}
+    const dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.querySelector('meta[name=theme-color]').content = dark ? '#12151d' : '#f6f7fb';
+  }
+  applyTheme();
+</script>
 <style>
 :root {
   color-scheme: light;
@@ -23,6 +33,13 @@
   --ok: #22c58b; --ok-deep: #149a6b; --ok-soft: #dcf7ec;
   --accent: #22c58b; --accent-ink: #fff;
   --r: 22px;
+}
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --bg: #12151d; --card: #1c2230; --ink: #eef1f8; --muted: #9aa3b8; --line: #303850; --edge: #0b0e15;
+  --blow-soft: rgba(255, 107, 74, .2);
+  --draw-deep: #5b9bff; --draw-soft: rgba(59, 130, 246, .24);
+  --ok-deep: #22b07d; --ok-soft: rgba(34, 197, 139, .2);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -160,7 +177,7 @@ footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 0 
   .tk { min-width: 34px; padding: 3px 6px; }
 }
 /* rounded, bright, chunky: buttons and keys sit on a solid "edge" */
-.top .logo { background: var(--blow); border-radius: 50%; box-shadow: 0 4px 0 var(--blow-deep); }
+.top .logo { width: 52px; height: 52px; background: none; }
 .card { border-width: 2px; }
 button { border-width: 2px; border-radius: 16px; box-shadow: 0 4px 0 var(--edge); font-weight: 700; }
 button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); }
@@ -245,7 +262,7 @@ body.stand #exit, body.stand #standMic:not([hidden]) { display: block; }
 </head>
 <body>
 <header class="top">
-  <div class="logo" aria-hidden="true">🎵</div>
+  <img class="logo" src="/icon-192.png" alt="" width="52" height="52">
   <div>
     <h1>מפוחית מקשיבה</h1>
     <p>נגנו, והאפליקציה תגיד באיזה חור ובאיזה כיוון</p>
@@ -261,6 +278,7 @@ body.stand #exit, body.stand #standMic:not([hidden]) { display: block; }
     <div class="row">
       <label class="set">סולם המפוחית <select id="key"></select></label>
       <label class="set">כיוון A4 <input id="a4" type="range" min="435" max="445" step="1"> <output id="a4v">440</output>&nbsp;Hz</label>
+      <label class="set">מראה <select id="theme"><option value="auto">לפי הטלפון</option><option value="light">☀️ בהיר</option><option value="dark">🌙 כהה</option></select></label>
     </div>
     <div id="msg" class="msg" role="alert" hidden></div>
   </section>
@@ -1371,6 +1389,10 @@ function init() {
   document.addEventListener('visibilitychange', () => { if (document.hidden && R.on) restart(); });
   for (const b of $$('.modes button')) b.onclick = () => setMode(b.dataset.mode);
   readColors();
+  const repaint = () => { applyTheme(); readColors(); drawGraph(); };
+  $('#theme').value = LS.get('harp-theme', 'auto');
+  $('#theme').onchange = (e) => { LS.set('harp-theme', e.target.value); repaint(); };
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', repaint);
   window.addEventListener('resize', () => drawGraph());
   buildHarp();
   loadExercise(LS.get('harp-ex', 'chords'));
