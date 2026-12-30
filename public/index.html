@@ -161,6 +161,39 @@ footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 0 
   .hole { height: 46px; }
   .tk { min-width: 34px; padding: 3px 6px; }
 }
+/* practice stand: a landscape screen to read from a distance */
+#standInfo, #exit, #standMic { display: none; }
+body.stand { overflow: hidden; }
+body.stand > header, body.stand footer, body.stand main > :not(.harp-card):not(#p-practice) { display: none !important; }
+body.stand main { max-width: none; height: 100vh; height: 100dvh; margin: 0; display: flex; flex-direction: column; gap: 6px; padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left)); }
+body.stand .harp-card { position: static; flex: none; padding: 4px 8px; box-shadow: none; width: 100%; max-width: 1100px; align-self: center; }
+body.stand .harp { gap: 2px; }
+body.stand .harp .nl { line-height: 1.25; }
+body.stand .harp .body { padding-block: 5px; }
+body.stand .hole { height: clamp(30px, 11vh, 64px); }
+body.stand #p-practice { flex: 1; min-height: 0; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto; gap: 4px 6px; align-items: center; padding: 0; border: 0; background: none; }
+body.stand #p-practice > :not(#standInfo):not(#tab):not(#hint):not(.btns):not(#tempoCtl) { display: none !important; }
+body.stand #standInfo { display: block; grid-area: 1 / 1; font-size: .85rem; line-height: 1.2; color: var(--muted); }
+body.stand #tab { grid-area: 2 / 1 / 3 / -1; align-self: stretch; min-height: 0; max-height: none; display: flex; flex-direction: column; gap: .2em; padding: 6px; overflow: hidden; background: var(--card); }
+body.stand .tline { display: none; }
+body.stand .tline.cur { display: flex; justify-content: center; margin-top: auto; gap: .2em; padding: .15em; background: none; }
+body.stand .tline.cur + .tline { display: flex; justify-content: center; gap: .2em; padding: 0 .15em; opacity: .45; font-size: .62em; }
+body.stand .tline:last-child { margin-bottom: auto; }
+body.stand .tline.cur:has(+ .tline) { margin-bottom: 0; }
+body.stand .tline.cur + .tline { margin-bottom: auto; }
+body.stand .tk { min-width: 1.9em; padding: .05em .25em; border-radius: .25em; }
+body.stand .tk small { font-size: .62em; line-height: 1.3; }
+body.stand .tk.now { transform: none; border-width: 3px; box-shadow: 0 0 0 3px currentColor; }
+body.stand #hint { grid-area: 1 / 2; min-height: 1.4em; line-height: 1.4; text-align: end; }
+body.stand #tempoCtl:not([hidden]) { grid-area: 3 / 2; flex-wrap: nowrap; gap: 6px; }
+body.stand #tempoCtl label { display: none; }
+body.stand #tempoCtl #go { flex: none; min-height: 40px; min-width: 120px; }
+body.stand .btns { grid-area: 3 / 1; flex-wrap: nowrap; gap: 6px; }
+body.stand #tempoCtl[hidden] ~ .btns { grid-column: 1 / -1; }
+body.stand .btns button { flex: 1 1 0; min-height: 40px; padding: 4px 8px; }
+body.stand #exit, body.stand #standMic:not([hidden]) { display: block; }
+@media (max-height: 420px) { body.stand .harp .nl { display: none; } }
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
   .tk.now { transform: none; }
@@ -213,6 +246,8 @@ footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 0 
       <button data-flow="wait">מחכה לי</button>
       <button data-flow="tempo">לפי קצב</button>
     </div>
+    <button id="standBtn">📺 מסך תרגול לרוחב</button>
+    <div id="standInfo"></div>
     <div id="tempoCtl" class="tempo" hidden>
       <label class="speed">קצב <input id="bpm" type="range" min="40" max="160" step="5"> <output id="bpmv"></output></label>
       <button id="go" class="primary">▶ התחלה</button>
@@ -222,6 +257,8 @@ footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 0 
     <div id="tab" class="tab" dir="ltr"></div>
     <div id="hint" class="hint" aria-live="polite"></div>
     <div class="btns">
+      <button id="exit">✕ יציאה</button>
+      <button id="standMic" class="primary">🎤 מיקרופון</button>
       <button id="play">▶ שמע את השורה</button>
       <button id="restart">⟲ מההתחלה</button>
       <button id="skip">דלג ⟵</button>
@@ -717,6 +754,9 @@ function renderTab() {
     const now = !P.done && li === P.li && si === P.si;
     return `<span class="tk ${s.dir} ${done ? 'done' : ''} ${now ? 'now' : ''} ${s.res || ''}"><bdi dir="ltr">${esc(s.tok)}</bdi>${syl[si] ? `<small dir="auto">${esc(si === ln.length - 1 ? syl.slice(si).join(' ') : syl[si]).replace(/_/g, '')}</small>` : ''}</span>`;
   }).join('')}</div>`; }).join('') || '<div class="small" dir="rtl">אין עדיין צעדים בתרגיל הזה</div>';
+  const ex = EXERCISES.find((e) => e.id === P.ex);
+  $('#standInfo').textContent = `${ex ? ex.name : ''} · שורה ${Math.min(P.li + 1, P.lines.length)} מתוך ${P.lines.length}`;
+  if (stand.on) { fitStand(); return; }
   // Keep the current line in the middle of the tab box (scrolls the box, not the page).
   const box = $('#tab'), cur = box.querySelector('.tline.cur');
   if (cur) {
@@ -833,6 +873,72 @@ function setFlow(f) {
   $('#skip').hidden = f === 'tempo';
   stopPlayback();
   restart();
+}
+
+// ------------------------------------------------------------------ practice stand
+const stand = { on: false, full: false, lock: null, dismissed: false };
+const sideways = matchMedia('(min-aspect-ratio: 3/2) and (max-height: 520px)');
+
+// The largest text at which the current line and the next one fit without scrolling.
+function fitStand() {
+  const box = $('#tab');
+  let lo = 14, hi = 72;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    box.style.fontSize = `${mid}px`;
+    if (box.scrollHeight <= box.clientHeight && box.scrollWidth <= box.clientWidth) lo = mid;
+    else hi = mid;
+  }
+  box.style.fontSize = `${lo}px`;
+  box.scrollTop = 0;
+}
+
+async function keepAwake() {
+  try { stand.lock = await navigator.wakeLock.request('screen'); } catch { /* not supported */ }
+}
+
+// byButton: a tap, so full screen, landscape lock and the microphone are allowed.
+async function enterStand(byButton) {
+  if (stand.on) return;
+  stand.on = true;
+  document.body.classList.add('stand');
+  renderTab();
+  keepAwake();
+  if (!byButton) return;
+  ensureAC();
+  try {
+    await document.documentElement.requestFullscreen();
+    stand.full = true;
+    await screen.orientation.lock('landscape');
+  } catch { /* e.g. iPhone or desktop: stay as is */ }
+  if (stand.on && !an) await standMic();
+}
+
+async function standMic() {
+  await startMic();
+  $('#standMic').hidden = !!an;
+  if (!an) { P.hint = $('#msg').textContent; P.good = false; renderHint(); }
+}
+
+function exitStand(byUser) {
+  if (!stand.on) return;
+  stand.on = stand.full = false;
+  stand.dismissed = byUser && sideways.matches;
+  document.body.classList.remove('stand');
+  $('#tab').style.fontSize = '';
+  try { screen.orientation.unlock(); } catch { /* not locked */ }
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (stand.lock) stand.lock.release().catch(() => {});
+  stand.lock = null;
+  renderTab(); drawGraph();
+}
+
+// Turning the phone on its side while practicing opens the stand by itself.
+function autoStand() {
+  if (!sideways.matches) {
+    stand.dismissed = false;
+    if (!stand.full) exitStand(false);
+  } else if (mode === 'practice' && !stand.dismissed && !/^(TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) enterStand(false);
 }
 
 // ------------------------------------------------------------------ playback
@@ -968,6 +1074,7 @@ async function startMic() {
   const b = $('#mic');
   b.textContent = '⏹ כיבוי מיקרופון';
   b.classList.remove('primary'); b.classList.add('on');
+  $('#standMic').hidden = true;
   lastTick = 0;
   raf = requestAnimationFrame(loop);
   refreshPanels();
@@ -982,6 +1089,7 @@ function stopMic() {
   const b = $('#mic');
   b.textContent = '🎤 הפעלת מיקרופון';
   b.classList.add('primary'); b.classList.remove('on');
+  $('#standMic').hidden = false;
   refreshPanels();
 }
 
@@ -1044,6 +1152,15 @@ function init() {
   loadExercise(LS.get('harp-ex', 'chords'));
   setFlow(flow);
   setMode(mode);
+  $('#standBtn').onclick = () => enterStand(true);
+  $('#exit').onclick = () => exitStand(true);
+  $('#standMic').onclick = standMic;
+  sideways.addEventListener('change', autoStand);
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && stand.full) exitStand(true); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && stand.on) keepAwake(); });
+  window.addEventListener('resize', () => { if (stand.on) fitStand(); });
+  document.fonts?.ready.then(() => { if (stand.on) fitStand(); });
+  autoStand();
 }
 init();
 
