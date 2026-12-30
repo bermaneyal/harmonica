@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>מפוחית מקשיבה</title>
 <meta name="description" content="מנגנים במפוחית דיאטונית והאפליקציה מזהה איזה חור ובאיזה כיוון — נשיפה או שאיפה. עם תרגול וטיונר.">
-<meta name="theme-color" content="#1d2a3a">
+<meta name="theme-color" content="#f6f7fb">
 <link rel="icon" href="/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.json">
@@ -13,29 +13,21 @@
 <meta name="apple-mobile-web-app-title" content="מפוחית">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg: #f4f1ea; --card: #fffdf8; --ink: #1d2a3a; --muted: #6b7280; --line: #e3ddd0;
-  --blow: #e4572e; --blow-soft: rgba(228, 87, 46, .16);
-  --draw: #2f7de1; --draw-soft: rgba(47, 125, 225, .16);
-  --ok: #1f9d55; --accent: #1d2a3a; --accent-ink: #fff;
-  --metal1: #dfe3e8; --metal2: #aeb5bf; --hole: #2a2f37;
-  --r: 16px;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #12161c; --card: #1b2129; --ink: #e8edf3; --muted: #9aa4b2; --line: #2c3440;
-    --blow: #ff7a4d; --blow-soft: rgba(255, 122, 77, .2);
-    --draw: #5ea2ff; --draw-soft: rgba(94, 162, 255, .2);
-    --ok: #3ccf7a; --accent: #f0b65a; --accent-ink: #1b1306;
-    --metal1: #5b636e; --metal2: #353b44; --hole: #0d1014;
-  }
+  color-scheme: light;
+  --bg: #f6f7fb; --card: #fff; --ink: #263043; --muted: #6b748a; --line: #e6e9f2; --edge: #cfd4e2;
+  --blow: #ff6b4a; --blow-deep: #d94b2c; --blow-soft: #fff0ec;
+  --draw: #3b82f6; --draw-deep: #2563c9; --draw-soft: #ebf3ff;
+  --ok: #22c58b; --ok-deep: #149a6b; --ok-soft: #dcf7ec;
+  --accent: #22c58b; --accent-ink: #fff;
+  --r: 22px;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 Heebo, system-ui, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 Rubik, system-ui, sans-serif; }
 main { max-width: 760px; margin: 0 auto; padding: 12px 16px 48px; display: grid; gap: 14px; }
 h1, h2 { margin: 0; line-height: 1.2; }
 h2 { font-size: 1.05rem; margin-bottom: 10px; }
@@ -167,6 +159,51 @@ footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 0 
   .hole { height: 46px; }
   .tk { min-width: 34px; padding: 3px 6px; }
 }
+/* rounded, bright, chunky: buttons and keys sit on a solid "edge" */
+.top .logo { background: var(--blow); border-radius: 50%; box-shadow: 0 4px 0 var(--blow-deep); }
+.card { border-width: 2px; }
+button { border-width: 2px; border-radius: 16px; box-shadow: 0 4px 0 var(--edge); font-weight: 700; }
+button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); }
+button.primary { border-color: var(--ok); box-shadow: 0 4px 0 var(--ok-deep); }
+button.on { background: var(--card); border-color: var(--ok); color: var(--ok-deep); box-shadow: 0 4px 0 var(--ok); }
+.modes { border-width: 2px; border-radius: 20px; gap: 4px; }
+.modes button, .modes button:active { box-shadow: none; transform: none; }
+.modes button[aria-selected=true] { background: var(--ok-soft); color: var(--ok-deep); }
+.flow button[aria-pressed=true] { background: var(--draw-soft); color: var(--draw-deep); border-color: var(--draw); box-shadow: 0 4px 0 var(--draw); }
+select, input[type=number] { border-width: 2px; border-radius: 14px; }
+input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--ok); flex: none; }
+
+.harp .body { background: var(--line); border-radius: 18px; padding: 8px 6px 11px; box-shadow: none; }
+.hole { background: var(--card); box-shadow: 0 4px 0 var(--edge); border-radius: 9px; overflow: visible; transition: background .12s, transform .12s; }
+.hole b { color: var(--ink); }
+.hole .up, .hole .dn { display: none; }
+.hole.tb { background: var(--blow-soft); box-shadow: 0 0 0 3px var(--blow); }
+.hole.td { background: var(--draw-soft); box-shadow: 0 0 0 3px var(--draw); }
+.hole.lb { background: var(--blow); box-shadow: 0 4px 0 var(--blow-deep); transform: translateY(-5px); }
+.hole.ld { background: var(--draw); box-shadow: 0 4px 0 var(--draw-deep); transform: translateY(-5px); }
+.hole.lb b, .hole.ld b { color: #fff; }
+
+.tab { border: 0; padding: 2px; }
+.tline.cur { background: none; }
+.tk { border-width: 2px; border-bottom-width: 5px; border-radius: 14px; background: var(--card); }
+.tk.done { background: var(--ok-soft); border-color: var(--ok); color: var(--ok-deep); }
+.tk.now.b { background: var(--blow-soft); }
+.tk.now.d { background: var(--draw-soft); }
+.tk.hit { background: var(--ok); border-color: var(--ok-deep); color: #fff; }
+.tk.miss { background: var(--blow-soft); border-color: var(--blow); }
+
+body[data-mode=practice] #p-free { display: none; }
+.status { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+.status .progress { flex: 1; height: 14px; border-radius: 7px; background: var(--line); overflow: hidden; }
+.status .progress div { height: 100%; width: 0; border-radius: 7px; background: var(--ok); transition: width .2s; }
+.bubble { display: flex; align-items: center; justify-content: center; gap: 18px; font-size: 1.3rem; line-height: 1.35; }
+.bubble strong { width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 3.6rem; line-height: 1; direction: ltr; color: #fff; background: var(--blow); box-shadow: 0 8px 0 var(--blow-deep); margin-bottom: 8px; }
+.bubble.d strong { background: var(--draw); box-shadow: 0 8px 0 var(--draw-deep); }
+.bubble.long strong { font-size: 2.1rem; }
+.bubble.end strong { background: var(--ok); box-shadow: 0 8px 0 var(--ok-deep); }
+.bubble b { display: block; font-size: 1.6rem; font-weight: 800; }
+body:not(.stand) .btns #play { order: -1; flex-basis: 100%; min-height: 56px; font-size: 1.15rem; background: var(--ok); border-color: var(--ok); color: #fff; box-shadow: 0 5px 0 var(--ok-deep); }
+
 /* practice stand: a landscape screen to read from a distance */
 #standInfo, #exit, #standMic { display: none; }
 body.stand { overflow: hidden; }
@@ -259,10 +296,9 @@ body.stand #exit, body.stand #standMic:not([hidden]) { display: block; }
       <button data-flow="wait">מחכה לי</button>
       <button data-flow="tempo">לפי קצב</button>
     </div>
-    <button id="standBtn">📺 מסך תרגול לרוחב</button>
+    <div id="status" class="status"><div class="progress"><div id="pBar"></div></div><span id="streak"></span></div>
+    <div id="bubble" class="bubble" aria-live="polite"></div>
     <div id="standInfo"></div>
-    <label class="easy"><input id="easy" type="checkbox"> מצב סלחני: מספיק שרוב הצליל בחור ובכיוון הנכון</label>
-    <label class="easy"><input id="loop" type="checkbox"> חזרה על שורה: עוברים לבאה רק כשהיא נקייה</label>
     <div id="tempoCtl" class="tempo" hidden>
       <label class="speed">קצב <input id="bpm" type="range" min="40" max="160" step="5"> <output id="bpmv"></output></label>
       <button id="go" class="primary">▶ התחלה</button>
@@ -278,6 +314,9 @@ body.stand #exit, body.stand #standMic:not([hidden]) { display: block; }
       <button id="restart">⟲ מההתחלה</button>
       <button id="skip">דלג ⟵</button>
     </div>
+    <button id="standBtn">📺 מסך תרגול לרוחב</button>
+    <label class="easy"><input id="easy" type="checkbox"> מצב סלחני: מספיק שרוב הצליל בחור ובכיוון הנכון</label>
+    <label class="easy"><input id="loop" type="checkbox"> חזרה על שורה: עוברים לבאה רק כשהיא נקייה</label>
     <div id="mine" hidden>
       <label for="mytab"><b>הטאב שלי</b></label>
       <textarea id="mytab" dir="ltr" rows="4" spellcheck="false" placeholder="4 -4 5 -5 6 | 6 -5 5 -4 4"></textarea>
@@ -766,6 +805,7 @@ function matches(r, s) {
 function advance() {
   const prev = curStep();
   if (!prev) return;
+  practicedToday();
   if (!prev.err) noteResult(prev, true);
   P.prev = prev;
   P.holdStart = P.wrongAt = 0;
@@ -842,7 +882,36 @@ function practiceFeed(st, now, raw) {
   }
 }
 
+// Days in a row with some practice.
+const dayKey = (ago = 0) => new Date(Date.now() - ago * 864e5).toLocaleDateString('en-CA');
+function practicedToday() {
+  const d = stored('harp-days');
+  if (d.last === dayKey()) return;
+  save('harp-days', { last: dayKey(), n: d.last === dayKey(1) ? d.n + 1 : 1 });
+  showStreak();
+}
+function showStreak() {
+  const d = stored('harp-days'), n = d.last === dayKey() || d.last === dayKey(1) ? d.n : 0;
+  $('#streak').textContent = `🔥 ${n}`;
+  $('#streak').title = `ימים ברצף: ${n}`;
+}
+
+function renderBubble() {
+  const all = P.lines.flat(), s = curStep(), box = $('#bubble');
+  const passed = P.done ? all.length : P.lines.slice(0, P.li).flat().length + P.si;
+  $('#pBar').style.width = `${all.length ? (100 * passed) / all.length : 0}%`;
+  box.hidden = !all.length;
+  if (!all.length) return;
+  if (!s) { box.className = 'bubble end'; box.innerHTML = '<strong>🎉</strong><div><b>סיימתם!</b></div>'; return; }
+  const holes = s.type === 'chord' ? `${s.holes[0]}–${s.holes[s.holes.length - 1]}` : String(s.hole);
+  const verb = s.dir === 'b' ? 'נשפו' : 'שאפו';
+  const where = s.type === 'chord' ? `בחורים <span dir="ltr">${holes}</span> יחד` : `בחור ${holes}${s.bend ? `, ${BENDN[s.bend]}` : ''}`;
+  box.className = `bubble ${s.dir}${holes.length > 2 ? ' long' : ''}`;
+  box.innerHTML = `<strong>${holes}</strong><div><b>${verb}</b>${where}</div>`;
+}
+
 function renderTab() {
+  renderBubble();
   const words = wordsText(P.ex).split('\n');
   $('#tab').innerHTML = P.lines.map((ln, li) => {
     const syl = syllables(words[li]);
@@ -963,6 +1032,7 @@ function tempoEnd() {
   stopTempo();
   const hits = R.seq.filter((q) => q.st.res === 'hit').length;
   // A run with nothing right is most likely nobody playing: don't learn from it.
+  if (hits) practicedToday();
   if (hits) for (const q of R.seq) noteResult(q.st, q.st.res === 'hit');
   if (loopLine) {
     const clean = hits === R.seq.length, next = P.li + (clean ? 1 : 0);
@@ -1015,6 +1085,7 @@ function breathFeed(r, now) {
     if (B.key && now - B.last < 250) return; // a short wobble, keep counting
     if (B.key) {
       const secs = (B.last - B.start) / 1000, best = stored('harp-breath');
+      if (secs >= 3) practicedToday();
       if (secs >= 1 && secs > (best[B.dir] || 0)) { best[B.dir] = Math.round(secs * 10) / 10; save('harp-breath', best); showBreathBest(); }
     }
     Object.assign(B, { key, dir, start: now, last: now, cents: [] });
@@ -1300,7 +1371,6 @@ function init() {
   document.addEventListener('visibilitychange', () => { if (document.hidden && R.on) restart(); });
   for (const b of $$('.modes button')) b.onclick = () => setMode(b.dataset.mode);
   readColors();
-  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { readColors(); drawGraph(); });
   window.addEventListener('resize', () => drawGraph());
   buildHarp();
   loadExercise(LS.get('harp-ex', 'chords'));
@@ -1308,6 +1378,7 @@ function init() {
   setMode(mode);
   $('#easy').checked = easy;
   $('#easy').onchange = (e) => { easy = e.target.checked; recent = []; LS.set('harp-easy', easy ? '1' : ''); renderTab(); };
+  showStreak();
   $('#loop').checked = loopLine;
   $('#loop').onchange = (e) => { loopLine = e.target.checked; LS.set('harp-loop', loopLine ? '1' : ''); if (R.on) restart(P.li); else renderTab(); };
   $('#tab').onclick = (e) => { const ln = e.target.closest('.tline'); if (ln) { stopPlayback(); restart(+ln.dataset.li); } };
