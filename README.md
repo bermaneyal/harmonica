@@ -8,6 +8,8 @@ Live: https://harp.matzatiapp.co.il
 - Free play: lit holes, note name, cents, pitch graph
 - Practice: exercises and songs; either wait-for-me or tempo mode with hit/miss score
 - Forgiving mode: a step counts when the right hole and direction are more than half of the sound
+- Line loop: a line repeats until it is played cleanly; tap any line to start from it
+- Progress per song (best score, times played), a drill built from the holes you miss, and a long-note breath exercise
 - Practice stand: landscape screen with the harmonica and only the current and next line in large text; opens by button or by turning the phone
 - Tuner, all keys G to F, adjustable A4
 - Installable on the phone and works offline

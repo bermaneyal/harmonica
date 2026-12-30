@@ -121,6 +121,11 @@ body[data-mode=practice] .readout .big { font-size: 1.25rem; }
 .tempo label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .tempo .speed { flex: 1 1 100%; }
 .tempo #go { flex: 1 1 140px; }
+.tline { cursor: pointer; }
+.breath { text-align: center; display: grid; gap: 8px; }
+.breath .bar { height: 14px; border-radius: 7px; background: var(--line); overflow: hidden; direction: ltr; }
+.breath .bar div { height: 100%; width: 0; background: var(--ok); }
+.prac.breathing > :not(label:first-child):not(#breath):not(#hint) { display: none !important; }
 .easy { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .beat { width: 18px; height: 18px; border-radius: 50%; background: var(--line); flex: none; }
 .beat.on { background: var(--ok); }
@@ -243,6 +248,13 @@ body.stand #exit, body.stand #standMic:not([hidden]) { display: block; }
     <label>תרגיל
       <select id="ex"></select>
     </label>
+    <div id="prog" class="small"></div>
+    <div id="breath" class="breath" hidden>
+      <div id="bTime" class="tnote">0.0</div>
+      <div class="bar"><div id="bBar"></div></div>
+      <div id="bNote" class="big idle">—</div>
+      <div id="bBest" class="small"></div>
+    </div>
     <div class="flow" role="group" aria-label="אופן התקדמות">
       <button data-flow="wait">מחכה לי</button>
       <button data-flow="tempo">לפי קצב</button>
@@ -250,6 +262,7 @@ body.stand #exit, body.stand #standMic:not([hidden]) { display: block; }
     <button id="standBtn">📺 מסך תרגול לרוחב</button>
     <div id="standInfo"></div>
     <label class="easy"><input id="easy" type="checkbox"> מצב סלחני: מספיק שרוב הצליל בחור ובכיוון הנכון</label>
+    <label class="easy"><input id="loop" type="checkbox"> חזרה על שורה: עוברים לבאה רק כשהיא נקייה</label>
     <div id="tempoCtl" class="tempo" hidden>
       <label class="speed">קצב <input id="bpm" type="range" min="40" max="160" step="5"> <output id="bpmv"></output></label>
       <button id="go" class="primary">▶ התחלה</button>
@@ -509,6 +522,8 @@ const EXERCISES = [
   { id: 'auld', name: 'Auld Lang Syne', song: true, tab: '6 7 7 7 8 -8 7 -8 | 8 7 7 8 9 -10 | -10 9 8 8 7 -8 7 -8 | 8 7 -6 -6 6 7' },
   { id: 'pianoman', name: 'Piano Man (Billy Joel)', song: true, tab: '6 -6 6 -5 5 -5 5 | 4 -4 5 -4 | 5 -5 6 -6 6 -5 5 -5 5 | 4 -5 5 -4 4' },
   { id: 'country', name: 'Country Road', song: true, tab: '4 -4 5 -4 4 -4 | 5 -4 4 5 6 -6 | -6 6 6 5 | -4 4 -4 5 | -4 4 4 4 -4 4' },
+  { id: 'weak', name: 'החורים הקשים שלי', tab: '', gen: true },
+  { id: 'breath', name: 'תרגיל נשימה: צליל ארוך', tab: '', gen: true },
   { id: 'mine', name: 'הטאב שלי', tab: null },
 ];
 
@@ -670,7 +685,45 @@ function drawGraph(now = performance.now()) {
 // ------------------------------------------------------------------ practice
 const P = { ex: 'chords', lines: [], li: 0, si: 0, holdStart: 0, needRelease: false, done: false, hint: '', good: false };
 
+const stored = (k) => { try { return JSON.parse(LS.get(k, '{}')) || {}; } catch { return {}; } };
+const save = (k, v) => LS.set(k, JSON.stringify(v));
+let loopLine = LS.get('harp-loop', '') === '1';
+
+// How hard each tab token is: up on a mistake, slowly down on a clean one.
+function noteResult(s, ok) {
+  const w = stored('harp-weak');
+  const v = ok ? (w[s.tok] || 0) - 0.25 : Math.min(10, (w[s.tok] || 0) + 1);
+  if (v > 0) w[s.tok] = v; else delete w[s.tok];
+  save('harp-weak', w);
+}
+function markError(s) { if (!s.err) { s.err = true; noteResult(s, false); } }
+
+function weakTab() {
+  const toks = Object.entries(stored('harp-weak')).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([t]) => t);
+  const lines = toks.map((t) => `${t} ${t} ${t}`);
+  if (toks.length > 1) lines.push([...toks, ...toks].join(' '));
+  return lines.join(' | ');
+}
+
+function record(pct) {
+  if (P.ex === 'weak' || P.ex === 'mine') return;
+  const all = stored('harp-progress'), was = all[P.ex] || { best: 0, times: 0 };
+  all[P.ex] = { best: Math.max(was.best, pct), times: was.times + 1, last: Date.now() };
+  save('harp-progress', all);
+  showProgress();
+}
+
+function showProgress() {
+  const all = stored('harp-progress'), mine = all[P.ex];
+  for (const o of $('#ex').options) {
+    const name = EXERCISES.find((e) => e.id === o.value).name;
+    o.textContent = (all[o.value] && all[o.value].best >= 90 ? '✓ ' : '') + name;
+  }
+  $('#prog').textContent = mine ? `שיא: ${mine.best}% · ניגנתם ${mine.times === 1 ? 'פעם אחת' : `${mine.times} פעמים`} · לאחרונה ${new Date(mine.last).toLocaleDateString('he-IL')}` : '';
+}
+
 function exText(id) {
+  if (id === 'weak') return weakTab();
   const e = EXERCISES.find((x) => x.id === id);
   return e && e.tab != null ? e.tab : LS.get('harp-mytab', '');
 }
@@ -680,17 +733,23 @@ function loadExercise(id) {
   LS.set('harp-ex', P.ex);
   $('#ex').value = P.ex;
   $('#mine').hidden = P.ex !== 'mine';
+  $('#breath').hidden = P.ex !== 'breath';
+  $('#p-practice').classList.toggle('breathing', P.ex === 'breath');
+  breathReset();
+  showProgress();
   $('#words').value = wordsText(P.ex);
   if (P.ex === 'mine') { $('#mytab').value = LS.get('harp-mytab', ''); checkMine(); }
   P.lines = parseTab(exText(P.ex), base).map((ln) => ln.filter((s) => s.ok)).filter((ln) => ln.length);
-  restart();
+  restart(0);
 }
 
-function restart() {
+// from: the line to start at; by default the current one when looping, else the first.
+function restart(from = loopLine ? P.li : 0) {
   stopTempo();
-  for (const st of P.lines.flat()) st.res = '';
-  Object.assign(P, { prev: null, li: 0, si: 0, holdStart: 0, needRelease: false, done: !P.lines.length, hint: '', good: false });
-  if (!P.lines.length) P.hint = P.ex === 'mine' ? 'כתבו טאב בתיבה למטה' : '';
+  if (from >= P.lines.length) from = 0;
+  for (const st of P.lines.flat()) { st.res = ''; st.err = false; }
+  Object.assign(P, { prev: null, li: from, si: 0, full: from === 0, holdStart: 0, wrongAt: 0, needRelease: false, done: !P.lines.length, hint: '', good: false });
+  if (!P.lines.length) P.hint = { mine: 'כתבו טאב בתיבה למטה', weak: 'עדיין אין נתונים. תרגלו כמה שירים, והאפליקציה תזכור איפה קשה', breath: 'החזיקו צליל אחד כמה שאפשר, בנשיפה או בשאיפה' }[P.ex] || '';
   renderTab(); renderHint(); paint();
 }
 
@@ -706,12 +765,25 @@ function matches(r, s) {
 
 function advance() {
   const prev = curStep();
+  if (!prev) return;
+  if (!prev.err) noteResult(prev, true);
   P.prev = prev;
-  P.holdStart = 0;
+  P.holdStart = P.wrongAt = 0;
   P.si++;
-  if (P.si >= P.lines[P.li].length) { P.si = 0; P.li++; }
-  if (P.li >= P.lines.length) { P.done = true; P.hint = 'כל הכבוד! סיימתם את התרגיל 🎉'; P.good = true; }
-  else { P.needRelease = sameStep(prev, curStep()); P.hint = ''; P.good = true; }
+  let said = '';
+  if (P.si >= P.lines[P.li].length) {
+    P.si = 0;
+    if (loopLine && P.lines[P.li].some((s) => s.err)) {
+      for (const s of P.lines[P.li]) s.err = false;
+      said = 'עוד פעם את השורה הזאת';
+    } else { P.li++; if (loopLine) said = 'שורה נקייה ✓'; }
+  }
+  if (P.li >= P.lines.length) {
+    P.done = true; P.hint = 'כל הכבוד! סיימתם את התרגיל 🎉';
+    const all = P.lines.flat();
+    if (P.full && !loopLine) record(Math.round(100 * all.filter((s) => !s.err).length / all.length));
+  } else { P.needRelease = sameStep(prev, curStep()); P.hint = said; }
+  P.good = true;
   renderTab();
 }
 
@@ -746,11 +818,12 @@ function mostlyRight(r, s, now) {
 }
 
 function practiceFeed(st, now, raw) {
+  if (P.ex === 'breath') { breathFeed(raw, now); return; }
   if (flow === 'tempo') { if (st) tempoHear(st, now); return; }
   const s = curStep();
   if (!s) return;
   if (easy && !P.needRelease && mostlyRight(raw, s, now)) { recent = []; advance(); return; }
-  if (st === undefined) return;
+  if (st === undefined) { P.wrongAt = 0; return; }
   if (P.needRelease) {
     if (!st || !matches(st, s)) P.needRelease = false;
     else return;
@@ -761,7 +834,11 @@ function practiceFeed(st, now, raw) {
   } else {
     P.holdStart = 0;
     // Still sounding the step just completed: not a mistake, just not moved on yet.
-    if (st && !matches(st, P.prev)) { P.hint = hintFor(st, s); P.good = false; }
+    if (st && !matches(st, P.prev)) {
+      P.hint = hintFor(st, s); P.good = false;
+      // A passing sound between notes is not held long enough to count.
+      if (!P.wrongAt) P.wrongAt = now; else if (now - P.wrongAt >= 250) markError(s);
+    } else P.wrongAt = 0;
   }
 }
 
@@ -771,13 +848,13 @@ function renderTab() {
     const syl = syllables(words[li]);
     // Hebrew words read right to left, so the notes of that line do too.
     const dir = /[\u0590-\u05FF]/.test(words[li] || '') ? 'rtl' : 'ltr';
-    return `<div class="tline ${li === P.li ? 'cur' : ''}" dir="${dir}">${ln.map((s, si) => {
+    return `<div class="tline ${li === P.li ? 'cur' : ''}" data-li="${li}" dir="${dir}">${ln.map((s, si) => {
     const done = P.done || li < P.li || (li === P.li && si < P.si);
     const now = !P.done && li === P.li && si === P.si;
     return `<span class="tk ${s.dir} ${done ? 'done' : ''} ${now ? 'now' : ''} ${s.res || ''}"><bdi dir="ltr">${esc(s.tok)}</bdi>${syl[si] ? `<small dir="auto">${esc(si === ln.length - 1 ? syl.slice(si).join(' ') : syl[si]).replace(/_/g, '')}</small>` : ''}</span>`;
   }).join('')}</div>`; }).join('') || '<div class="small" dir="rtl">אין עדיין צעדים בתרגיל הזה</div>';
   const ex = EXERCISES.find((e) => e.id === P.ex);
-  $('#standInfo').textContent = `${ex ? ex.name : ''} · שורה ${Math.min(P.li + 1, P.lines.length)} מתוך ${P.lines.length}${easy ? ' · סלחני' : ''}`;
+  $('#standInfo').textContent = `${ex ? ex.name : ''} · שורה ${Math.min(P.li + 1, P.lines.length)} מתוך ${P.lines.length}${easy ? ' · סלחני' : ''}${loopLine ? ' · חזרה על שורה' : ''}`;
   if (stand.on) { fitStand(); return; }
   // Keep the current line in the middle of the tab box (scrolls the box, not the page).
   const box = $('#tab'), cur = box.querySelector('.tline.cur');
@@ -813,14 +890,19 @@ const LATENCY = 120; // ms from blowing until the note is detected
 let flow = LS.get('harp-flow', 'wait') === 'tempo' ? 'tempo' : 'wait';
 const R = { on: false, raf: 0, t0: 0, ms: 0, seq: [], beat: -99, cur: -1, mic: false };
 
-function tempoStart() {
+function tempoStart(said = '') {
   stopPlayback();
-  restart();
+  restart(P.done ? 0 : P.li);
+  R.said = said;
   if (!P.lines.length) return;
   R.ms = 60000 / +$('#bpm').value;
   let b = 0;
   R.seq = [];
-  P.lines.forEach((ln, li) => { ln.forEach((st, si) => R.seq.push({ st, li, si, beat: b++ })); b++; });
+  P.lines.forEach((ln, li) => {
+    if (li < P.li || (loopLine && li > P.li)) return;
+    ln.forEach((st, si) => R.seq.push({ st, li, si, beat: b++ }));
+    b++;
+  });
   R.t0 = performance.now() + 4 * R.ms; // four beats to get ready
   Object.assign(R, { on: true, beat: -99, cur: -1, mic: !!an });
   P.done = false;
@@ -863,8 +945,8 @@ function tempoTick() {
   if (beat !== R.beat) {
     R.beat = beat;
     if ($('#click').checked) tickSound(beat < 0);
-    if (beat < 0) { P.hint = `מתחילים בעוד ${-beat}…`; P.good = false; renderHint(); }
-    else if (P.hint.startsWith('מתחילים')) { P.hint = 'נגנו!'; P.good = true; renderHint(); }
+    if (beat < 0) { P.hint = `${R.said}מתחילים בעוד ${-beat}…`; P.good = false; renderHint(); }
+    else if (P.hint.includes('מתחילים')) { P.hint = 'נגנו!'; P.good = true; renderHint(); }
   }
   let changed = false;
   for (const q of R.seq) {
@@ -879,10 +961,20 @@ function tempoTick() {
 
 function tempoEnd() {
   stopTempo();
+  const hits = R.seq.filter((q) => q.st.res === 'hit').length;
+  // A run with nothing right is most likely nobody playing: don't learn from it.
+  if (hits) for (const q of R.seq) noteResult(q.st, q.st.res === 'hit');
+  if (loopLine) {
+    const clean = hits === R.seq.length, next = P.li + (clean ? 1 : 0);
+    if (next < P.lines.length) {
+      P.li = next;
+      tempoStart(!R.mic ? '' : clean ? 'שורה נקייה ✓ ' : `${hits} מתוך ${R.seq.length}, עוד פעם. `);
+      return;
+    }
+  } else if (P.full && hits) record(Math.round(100 * hits / R.seq.length));
   P.done = true;
   P.li = P.lines.length;
-  const hits = R.seq.filter((q) => q.st.res === 'hit').length;
-  P.hint = R.mic ? `סיימתם! פגעתם ב-${hits} מתוך ${R.seq.length} 🎉` : 'סיימתם! הפעילו מיקרופון כדי לקבל ניקוד';
+  P.hint = !R.mic ? 'סיימתם! הפעילו מיקרופון כדי לקבל ניקוד' : loopLine ? 'כל השורות נקיות 🎉' : `סיימתם! פגעתם ב-${hits} מתוך ${R.seq.length} 🎉`;
   P.good = true;
   renderTab(); renderHint(); paint();
 }
@@ -895,6 +987,46 @@ function setFlow(f) {
   $('#skip').hidden = f === 'tempo';
   stopPlayback();
   restart();
+}
+
+// ------------------------------------------------------------------ breath: hold one long sound
+const B = { key: null, start: 0, last: 0, dir: '', cents: [] };
+
+function breathReset() {
+  Object.assign(B, { key: null, cents: [] });
+  $('#bTime').textContent = '0.0';
+  $('#bBar').style.width = '0';
+  $('#bNote').textContent = '—';
+  showBreathBest();
+}
+
+function showBreathBest() {
+  const best = stored('harp-breath');
+  $('#bBest').textContent = `שיא בנשיפה: ${(best.b || 0).toFixed(1)} שניות · שיא בשאיפה: ${(best.d || 0).toFixed(1)} שניות`;
+}
+
+function breathFeed(r, now) {
+  const dir = !r ? '' : r.type === 'chord' ? r.dir : r.opts.length ? r.opts[0].dir : '';
+  const key = !dir ? null : r.type === 'chord' ? `c${dir}` : `n${r.midi}`;
+  if (key && key === B.key) {
+    B.last = now;
+    if (r.type === 'note') { B.cents.push(r.cents); if (B.cents.length > 30) B.cents.shift(); }
+  } else {
+    if (B.key && now - B.last < 250) return; // a short wobble, keep counting
+    if (B.key) {
+      const secs = (B.last - B.start) / 1000, best = stored('harp-breath');
+      if (secs >= 1 && secs > (best[B.dir] || 0)) { best[B.dir] = Math.round(secs * 10) / 10; save('harp-breath', best); showBreathBest(); }
+    }
+    Object.assign(B, { key, dir, start: now, last: now, cents: [] });
+    if (!key) return; // the last time and bar stay on screen
+  }
+  const secs = (B.last - B.start) / 1000;
+  $('#bTime').textContent = secs.toFixed(1);
+  $('#bBar').style.width = `${Math.min(100, secs * 10)}%`;
+  const avg = B.cents.reduce((a, v) => a + v, 0) / (B.cents.length || 1);
+  const wobble = Math.sqrt(B.cents.reduce((a, v) => a + (v - avg) ** 2, 0) / (B.cents.length || 1));
+  const what = r.type === 'chord' ? `${DIRN[dir]} ${span(r.holes)}` : `${DIRN[dir]} ${r.opts[0].hole}`;
+  $('#bNote').textContent = B.cents.length > 5 ? `${what} · ${wobble < 8 ? 'יציב ✓' : 'מתנדנד'}` : what;
 }
 
 // ------------------------------------------------------------------ practice stand
@@ -960,7 +1092,7 @@ function autoStand() {
   if (!sideways.matches) {
     stand.dismissed = false;
     if (!stand.full) exitStand(false);
-  } else if (mode === 'practice' && !stand.dismissed && !/^(TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) enterStand(false);
+  } else if (mode === 'practice' && P.ex !== 'breath' && !stand.dismissed && !/^(TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) enterStand(false);
 }
 
 // ------------------------------------------------------------------ playback
@@ -1154,12 +1286,12 @@ function init() {
     <optgroup label="שירים, מהקל לקשה">${opts(EXERCISES.filter((e) => e.song))}</optgroup>
     <optgroup label="משלי">${opts(EXERCISES.filter((e) => e.tab == null))}</optgroup>`;
   $('#ex').onchange = (e) => { stopPlayback(); loadExercise(e.target.value); };
-  $('#mytab').oninput = (e) => { LS.set('harp-mytab', e.target.value); checkMine(); P.lines = parseTab(e.target.value, base).map((ln) => ln.filter((s) => s.ok)).filter((ln) => ln.length); restart(); };
+  $('#mytab').oninput = (e) => { LS.set('harp-mytab', e.target.value); checkMine(); P.lines = parseTab(e.target.value, base).map((ln) => ln.filter((s) => s.ok)).filter((ln) => ln.length); restart(0); };
   $('#words').oninput = (e) => { LS.set('harp-words-' + P.ex, e.target.value.trim() ? e.target.value : ''); renderTab(); };
   $('#mic').onclick = () => (an ? stopMic() : startMic());
   $('#play').onclick = playLine;
-  $('#restart').onclick = () => { stopPlayback(); restart(); };
-  $('#skip').onclick = () => { if (curStep()) { advance(); P.needRelease = false; P.good = false; renderHint(); paint(); } };
+  $('#restart').onclick = () => { stopPlayback(); restart(0); };
+  $('#skip').onclick = () => { if (curStep()) { markError(curStep()); advance(); P.needRelease = false; P.good = false; renderHint(); paint(); } };
   $('#bpm').value = LS.get('harp-bpm', '70');
   $('#bpmv').textContent = $('#bpm').value;
   $('#bpm').oninput = (e) => { $('#bpmv').textContent = e.target.value; LS.set('harp-bpm', e.target.value); if (R.on) restart(); };
@@ -1176,6 +1308,9 @@ function init() {
   setMode(mode);
   $('#easy').checked = easy;
   $('#easy').onchange = (e) => { easy = e.target.checked; recent = []; LS.set('harp-easy', easy ? '1' : ''); renderTab(); };
+  $('#loop').checked = loopLine;
+  $('#loop').onchange = (e) => { loopLine = e.target.checked; LS.set('harp-loop', loopLine ? '1' : ''); if (R.on) restart(P.li); else renderTab(); };
+  $('#tab').onclick = (e) => { const ln = e.target.closest('.tline'); if (ln) { stopPlayback(); restart(+ln.dataset.li); } };
   $('#standBtn').onclick = () => enterStand(true);
   $('#exit').onclick = () => exitStand(true);
   $('#standMic').onclick = standMic;
