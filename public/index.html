@@ -230,22 +230,40 @@ body:not(.stand) .btns #play { flex: 1; font-size: 1.1rem; background: var(--ok)
 .bar button { min-width: 48px; padding: 6px 10px; font-size: 1.2rem; flex: none; }
 .vtitle { flex: 1; text-align: center; font-weight: 800; color: var(--muted); }
 body[data-mode=home] .bar, body.stand .bar { display: none; }
-body[data-mode=settings] #mic { visibility: hidden; }
-.home { display: grid; gap: 12px; }
-.home .top { padding: 4px 0 0; }
-.home .top h1 { flex: 1; font-size: 1.25rem; }
-.home h2 { margin: 6px 0 0; font-size: 1.3rem; }
-.homestreak { font-weight: 800; white-space: nowrap; }
-#gear { min-width: 48px; padding: 6px; flex: none; }
-#cont { min-height: 56px; font-size: 1.1rem; }
-.songs { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
-.songs button { display: flex; align-items: center; gap: 12px; text-align: start; padding: 10px 12px; border-radius: 18px; }
-.songs i { width: 46px; height: 46px; flex: none; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; background: var(--line); }
+body[data-mode=settings] #mic, body[data-mode=songs] #mic { visibility: hidden; }
+.home { display: grid; gap: 10px; }
+.home .top { padding: 0; gap: 10px; }
+.home .top .logo { width: 36px; height: 36px; }
+.home .top h1 { flex: 1; font-size: 1.05rem; font-weight: 700; }
+.homestreak { font-weight: 700; font-size: .95rem; white-space: nowrap; }
+.home button { box-shadow: none; border-width: 1px; font-weight: 500; }
+.home button:active { transform: none; background: var(--line); }
+#gear { min-width: 44px; padding: 6px; flex: none; border: 0; background: none; }
+.cont { display: flex; align-items: center; gap: 12px; text-align: start; padding: 10px 14px; border-radius: 16px; background: var(--ok-soft); border-color: transparent; }
+.cont i { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--ok); color: #fff; font-style: normal; font-size: .9rem; }
+.cont small { display: block; color: var(--muted); font-size: .8rem; line-height: 1.3; }
+.cont b { font-weight: 700; }
+.menu { display: grid; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.home .menu button { display: flex; align-items: center; gap: 12px; text-align: start; min-height: 58px; padding: 8px 14px; border: 0; border-radius: 0; background: none; }
+.home .menu button + button { border-top: 1px solid var(--line); }
+.menu i { font-style: normal; width: 28px; text-align: center; flex: none; }
+.menu b { flex: 1; font-weight: 500; }
+.menu small { color: var(--muted); }
+.menu button::after { content: "‹"; color: var(--muted); font-size: 1.3rem; }
+.find { position: sticky; top: 0; z-index: 3; display: grid; gap: 8px; padding-block: 6px; background: var(--bg); }
+#search { width: 100%; min-height: 42px; padding: 6px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); }
+.chips { display: flex; gap: 6px; overflow-x: auto; }
+.home .chips button { flex: 1 0 auto; min-height: 34px; padding: 2px 12px; border-radius: 17px; font-size: .88rem; }
+.home .chips button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.songs { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.home .songs button { width: 100%; display: flex; align-items: center; gap: 12px; text-align: start; min-height: 52px; padding: 6px 12px; border: 0; border-radius: 0; background: none; }
+.home .songs button + button { border-top: 1px solid var(--line); }
+.songs i { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: .8rem; color: var(--muted); background: var(--bg); }
 .songs .passed i { background: var(--ok); color: #fff; }
-.songs .started i { background: var(--blow); color: #fff; }
-.songs small { display: block; font-weight: 400; color: var(--muted); }
-.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 4px; }
-.tiles button { padding: 12px 4px; line-height: 1.6; }
+.songs .started i { background: var(--blow-soft); color: var(--blow); }
+.songs b { flex: 1; font-weight: 500; }
+.songs small { color: var(--muted); font-size: .8rem; white-space: nowrap; }
+.songs p { margin: 0; padding: 18px; text-align: center; color: var(--muted); }
 .settings { display: grid; gap: 14px; }
 .lead { display: grid; gap: 8px; }
 body[data-mode=practice]:not(.stand) { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
@@ -316,22 +334,33 @@ body.stand #exit, body.stand #standMic:not([hidden]) { display: block; }
 
   <section id="p-home" class="home" hidden>
     <div class="top">
-      <img class="logo" src="/icon-192.png" alt="" width="52" height="52">
+      <img class="logo" src="/icon-192.png" alt="" width="36" height="36">
       <h1>מפוחית מקשיבה</h1>
       <span id="homeStreak" class="homestreak"></span>
       <button id="gear" aria-label="הגדרות">⚙️</button>
     </div>
-    <h2>מה מנגנים היום?</h2>
-    <button id="cont" class="primary"></button>
-    <div id="songs" class="songs"></div>
-    <h2>תרגילים</h2>
-    <div id="drills" class="songs"></div>
-    <div class="tiles">
-      <button data-go="free">🎤<br>חופשי</button>
-      <button data-go="tuner">🎯<br>טיונר</button>
-      <button data-ex="breath">🌬️<br>נשימה</button>
-    </div>
+    <button id="cont" class="cont"><i aria-hidden="true">▶</i><span><small>להמשיך מאיפה שהפסקתם</small><b id="contName"></b></span></button>
+    <nav class="menu">
+      <button data-list="all"><i aria-hidden="true">🎵</i><b>שירים</b><small id="songCount"></small></button>
+      <button data-list="drills"><i aria-hidden="true">🏋️</i><b>תרגילים</b></button>
+      <button data-ex="breath"><i aria-hidden="true">🌬️</i><b>תרגיל נשימה</b></button>
+      <button data-go="free"><i aria-hidden="true">🎤</i><b>נגינה חופשית</b></button>
+      <button data-go="tuner"><i aria-hidden="true">🎯</i><b>טיונר</b></button>
+    </nav>
     <button id="install" hidden>📲 התקנה בטלפון</button>
+  </section>
+
+  <section id="p-songs" class="home" hidden>
+    <div class="find">
+      <input id="search" type="search" placeholder="חיפוש שיר" aria-label="חיפוש שיר">
+      <div id="chips" class="chips" role="group" aria-label="סינון לפי רמה">
+        <button data-f="all">הכול</button>
+        <button data-f="1">קל</button>
+        <button data-f="2">בינוני</button>
+        <button data-f="3">מתקדם</button>
+      </div>
+    </div>
+    <div id="songs" class="songs"></div>
   </section>
 
   <div id="lead" class="lead" hidden>
@@ -621,24 +650,24 @@ const EXERCISES = [
   { id: 'single', name: 'חור אחד בכל פעם', tab: '4 5 6 5 4 | -4 -5 -6 -5 -4' },
   { id: 'scale', name: 'סולם דו', tab: '4 -4 5 -5 6 -6 -7 7 | 7 -7 -6 6 -5 5 -4 4' },
   { id: 'bends', name: 'כיפופים ראשונים', tab: "-4 -4' -4 | -3 -3' -3 | -2 -2' -2 -2'' -2" },
-  { id: 'buns', name: 'Hot Cross Buns · קל מאוד', song: true, tab: '5 -4 4 | 5 -4 4 | 4 4 4 4 -4 -4 -4 -4 | 5 -4 4' },
-  { id: 'clair', name: 'Au clair de la lune · קל מאוד', song: true, tab: '4 4 4 -4 5 -4 | 4 5 -4 -4 4 | 4 4 4 -4 5 -4 | 4 5 -4 -4 4' },
-  { id: 'mary', name: 'למרי היה כבש', song: true, tab: '5 -4 4 -4 5 5 5 | -4 -4 -4 5 6 6 | 5 -4 4 -4 5 5 5 5 | -4 -4 5 -4 4' },
-  { id: 'jacques', name: 'אחינו יעקב', song: true, tab: '4 -4 5 4 | 4 -4 5 4 | 5 -5 6 | 5 -5 6 | 6 -6 6 -5 5 4 | 6 -6 6 -5 5 4 | 4 3 4 | 4 3 4' },
-  { id: 'twinkle', name: 'נצנץ כוכב קטן', song: true, tab: '4 4 6 6 -6 -6 6 | -5 -5 5 5 -4 -4 4 | 6 6 -5 -5 5 5 -4 | 6 6 -5 -5 5 5 -4 | 4 4 6 6 -6 -6 6 | -5 -5 5 5 -4 -4 4' },
-  { id: 'yonatan', name: 'יונתן הקטן', song: true, tab: '6 5 5 | -5 -4 -4 | 4 -4 5 -5 6 6 6 | 6 5 5 | -5 -4 -4 | 4 5 6 6 4' },
-  { id: 'london', name: 'London Bridge', song: true, tab: '6 -6 6 -5 5 -5 6 | -4 5 -5 | 5 -5 6 | 6 -6 6 -5 5 -5 6 | -4 6 5 4' },
-  { id: 'row', name: 'Row, Row, Row Your Boat', song: true, tab: '4 4 4 -4 5 | 5 -4 5 -5 6 | 7 7 7 6 6 6 5 5 5 4 4 4 | 6 -5 5 -4 4' },
-  { id: 'macdonald', name: 'Old MacDonald', song: true, tab: '6 6 6 -4 5 5 -4 | -7 -7 -6 -6 6 | -4 6 6 6 -4 5 5 -4 | -7 -7 -6 -6 6' },
-  { id: 'birthday', name: 'יום הולדת שמח (Happy Birthday)', song: true, tab: '6 6 -6 6 7 -7 | 6 6 -6 6 -8 7 | 6 6 9 8 7 -7 -6 | -9 -9 8 7 -8 7' },
-  { id: 'ode', name: 'אודה לשמחה', song: true, tab: '5 5 -5 6 6 -5 5 -4 | 4 4 -4 5 5 -4 -4 | 5 5 -5 6 6 -5 5 -4 | 4 4 -4 5 -4 4 4' },
-  { id: 'skip', name: 'Skip to My Lou', song: true, tab: '5 5 4 4 5 5 6 | -4 -4 -3 -3 -4 -4 -5 | 5 5 4 4 5 5 6 | -4 5 -5 5 -4 4 4' },
-  { id: 'susanna', name: 'Oh! Susanna', song: true, tab: '4 -4 5 6 6 -6 6 5 4 -4 5 5 -4 4 -4 | 4 -4 5 6 6 -6 6 5 4 -4 5 5 -4 -4 4 | -5 -5 -6 -6 -6 6 6 5 4 -4 | 4 -4 5 6 6 -6 6 5 4 -4 5 5 -4 -4 4' },
-  { id: 'bella', name: 'Bella Ciao', song: true, tab: '5 -6 -7 7 -6 | 5 -6 -7 7 -6 | 5 -6 -7 7 -7 -6 7 -7 -6 8 8 8 | -8 8 -9 -9 -9 8 -8 -9 8 | 8 -8 7 -7 8 -7 7 -6' },
-  { id: 'lullaby', name: 'שיר ערש (ברהמס)', song: true, tab: '5 5 6 | 5 5 6 | 5 6 7 -7 -6 -6 6 | -4 5 -5 -4 | -4 5 -5 | -4 -5 -7 -6 6 -7 7' },
-  { id: 'auld', name: 'Auld Lang Syne', song: true, tab: '6 7 7 7 8 -8 7 -8 | 8 7 7 8 9 -10 | -10 9 8 8 7 -8 7 -8 | 8 7 -6 -6 6 7' },
-  { id: 'pianoman', name: 'Piano Man (Billy Joel)', song: true, tab: '6 -6 6 -5 5 -5 5 | 4 -4 5 -4 | 5 -5 6 -6 6 -5 5 -5 5 | 4 -5 5 -4 4' },
-  { id: 'country', name: 'Country Road', song: true, tab: '4 -4 5 -4 4 -4 | 5 -4 4 5 6 -6 | -6 6 6 5 | -4 4 -4 5 | -4 4 4 4 -4 4' },
+  { id: 'buns', name: 'Hot Cross Buns', song: true, level: 1, tab: '5 -4 4 | 5 -4 4 | 4 4 4 4 -4 -4 -4 -4 | 5 -4 4' },
+  { id: 'clair', name: 'Au clair de la lune', song: true, level: 1, tab: '4 4 4 -4 5 -4 | 4 5 -4 -4 4 | 4 4 4 -4 5 -4 | 4 5 -4 -4 4' },
+  { id: 'mary', name: 'למרי היה כבש', song: true, level: 1, tab: '5 -4 4 -4 5 5 5 | -4 -4 -4 5 6 6 | 5 -4 4 -4 5 5 5 5 | -4 -4 5 -4 4' },
+  { id: 'jacques', name: 'אחינו יעקב', song: true, level: 1, tab: '4 -4 5 4 | 4 -4 5 4 | 5 -5 6 | 5 -5 6 | 6 -6 6 -5 5 4 | 6 -6 6 -5 5 4 | 4 3 4 | 4 3 4' },
+  { id: 'twinkle', name: 'נצנץ כוכב קטן', song: true, level: 1, tab: '4 4 6 6 -6 -6 6 | -5 -5 5 5 -4 -4 4 | 6 6 -5 -5 5 5 -4 | 6 6 -5 -5 5 5 -4 | 4 4 6 6 -6 -6 6 | -5 -5 5 5 -4 -4 4' },
+  { id: 'yonatan', name: 'יונתן הקטן', song: true, level: 1, tab: '6 5 5 | -5 -4 -4 | 4 -4 5 -5 6 6 6 | 6 5 5 | -5 -4 -4 | 4 5 6 6 4' },
+  { id: 'london', name: 'London Bridge', song: true, level: 2, tab: '6 -6 6 -5 5 -5 6 | -4 5 -5 | 5 -5 6 | 6 -6 6 -5 5 -5 6 | -4 6 5 4' },
+  { id: 'row', name: 'Row, Row, Row Your Boat', song: true, level: 2, tab: '4 4 4 -4 5 | 5 -4 5 -5 6 | 7 7 7 6 6 6 5 5 5 4 4 4 | 6 -5 5 -4 4' },
+  { id: 'macdonald', name: 'Old MacDonald', song: true, level: 2, tab: '6 6 6 -4 5 5 -4 | -7 -7 -6 -6 6 | -4 6 6 6 -4 5 5 -4 | -7 -7 -6 -6 6' },
+  { id: 'birthday', name: 'יום הולדת שמח (Happy Birthday)', song: true, level: 2, tab: '6 6 -6 6 7 -7 | 6 6 -6 6 -8 7 | 6 6 9 8 7 -7 -6 | -9 -9 8 7 -8 7' },
+  { id: 'ode', name: 'אודה לשמחה', song: true, level: 2, tab: '5 5 -5 6 6 -5 5 -4 | 4 4 -4 5 5 -4 -4 | 5 5 -5 6 6 -5 5 -4 | 4 4 -4 5 -4 4 4' },
+  { id: 'skip', name: 'Skip to My Lou', song: true, level: 2, tab: '5 5 4 4 5 5 6 | -4 -4 -3 -3 -4 -4 -5 | 5 5 4 4 5 5 6 | -4 5 -5 5 -4 4 4' },
+  { id: 'susanna', name: 'Oh! Susanna', song: true, level: 3, tab: '4 -4 5 6 6 -6 6 5 4 -4 5 5 -4 4 -4 | 4 -4 5 6 6 -6 6 5 4 -4 5 5 -4 -4 4 | -5 -5 -6 -6 -6 6 6 5 4 -4 | 4 -4 5 6 6 -6 6 5 4 -4 5 5 -4 -4 4' },
+  { id: 'bella', name: 'Bella Ciao', song: true, level: 3, tab: '5 -6 -7 7 -6 | 5 -6 -7 7 -6 | 5 -6 -7 7 -7 -6 7 -7 -6 8 8 8 | -8 8 -9 -9 -9 8 -8 -9 8 | 8 -8 7 -7 8 -7 7 -6' },
+  { id: 'lullaby', name: 'שיר ערש (ברהמס)', song: true, level: 3, tab: '5 5 6 | 5 5 6 | 5 6 7 -7 -6 -6 6 | -4 5 -5 -4 | -4 5 -5 | -4 -5 -7 -6 6 -7 7' },
+  { id: 'auld', name: 'Auld Lang Syne', song: true, level: 3, tab: '6 7 7 7 8 -8 7 -8 | 8 7 7 8 9 -10 | -10 9 8 8 7 -8 7 -8 | 8 7 -6 -6 6 7' },
+  { id: 'pianoman', name: 'Piano Man (Billy Joel)', song: true, level: 3, tab: '6 -6 6 -5 5 -5 5 | 4 -4 5 -4 | 5 -5 6 -6 6 -5 5 -5 5 | 4 -5 5 -4 4' },
+  { id: 'country', name: 'Country Road', song: true, level: 3, tab: '4 -4 5 -4 4 -4 | 5 -4 4 5 6 -6 | -6 6 6 5 | -4 4 -4 5 | -4 4 4 4 -4 4' },
   { id: 'weak', name: 'החורים הקשים שלי', tab: '', gen: true },
   { id: 'breath', name: 'תרגיל נשימה: צליל ארוך', tab: '', gen: true },
   { id: 'mine', name: 'הטאב שלי', tab: null },
@@ -654,7 +683,7 @@ let base = +LS.get('harp-key', 60);
 if (!KEYS.some((k) => k[1] === base)) base = 60;
 let a4 = +LS.get('harp-a4', 440);
 if (!(a4 >= 435 && a4 <= 445)) a4 = 440;
-const VIEWS = ['home', 'practice', 'free', 'tuner', 'settings'];
+const VIEWS = ['home', 'songs', 'practice', 'free', 'tuner', 'settings'];
 let mode = 'home';
 
 // audio
@@ -1401,18 +1430,20 @@ function setMode(m) {
   document.body.dataset.mode = mode;
   if (mode !== 'practice') { stopPlayback(); if (R.on) restart(); if (stand.on) exitStand(false); }
   // The microphone is only open on screens that listen.
-  if (an && (mode === 'home' || mode === 'settings')) stopMic();
+  if (an && (mode === 'home' || mode === 'songs' || mode === 'settings')) stopMic();
   $('#p-home').hidden = mode !== 'home';
   $('#p-settings').hidden = mode !== 'settings';
+  $('#p-songs').hidden = mode !== 'songs';
   $('#lead').hidden = $('#p-practice').hidden = mode !== 'practice';
   $('#p-free').hidden = mode !== 'free';
   $('#p-tuner').hidden = mode !== 'tuner';
   $('#p-graph').hidden = mode !== 'free' && mode !== 'tuner';
-  $('.harp-card').hidden = mode === 'home' || mode === 'settings';
+  $('.harp-card').hidden = mode === 'home' || mode === 'songs' || mode === 'settings';
   if ($('#opts').open) $('#opts').close();
   stable = shown = null; lastKey = ''; streak = 0; T.hist = []; T.lit = [];
   showTitle();
   if (mode === 'home') renderHome();
+  if (mode === 'songs') renderList();
   if (mode === 'practice') { renderTab(); autoStand(); }
   refreshPanels();
   window.scrollTo(0, 0);
@@ -1420,7 +1451,7 @@ function setMode(m) {
 
 function showTitle() {
   const ex = EXERCISES.find((e) => e.id === P.ex);
-  $('#vTitle').textContent = { practice: ex ? ex.name : '', free: 'נגינה חופשית', tuner: 'טיונר', settings: 'הגדרות' }[mode] || '';
+  $('#vTitle').textContent = { practice: ex ? ex.name : '', songs: filter === 'drills' ? 'תרגילים' : 'שירים', free: 'נגינה חופשית', tuner: 'טיונר', settings: 'הגדרות' }[mode] || '';
 }
 
 // The browser history holds the screen, so the phone's back button returns home.
@@ -1437,20 +1468,34 @@ function openExercise(id) {
   if (!an) startMic();
 }
 
+const LEVELS = { 1: 'קל', 2: 'בינוני', 3: 'מתקדם' };
+const DRILLS = { chords: '🎶', single: '☝️', scale: '🪜', bends: '🌀', weak: '💪', mine: '✏️' };
+let filter = 'all';
+
 function renderHome() {
-  const all = stored('harp-progress');
-  const card = (e, badge, note) => {
+  $('#contName').textContent = EXERCISES.find((e) => e.id === P.ex).name;
+  $('#songCount').textContent = EXERCISES.filter((e) => e.song).length;
+  showStreak();
+}
+
+// Songs, or the drills. A search ignores the level.
+function renderList() {
+  const all = stored('harp-progress'), drills = filter === 'drills';
+  const q = drills ? '' : $('#search').value.trim().toLowerCase();
+  $('#search').hidden = $('#chips').hidden = drills;
+  for (const b of $$('[data-f]')) b.setAttribute('aria-pressed', String(!q && b.dataset.f === filter));
+  const list = EXERCISES.filter((e) => {
+    if (drills) return !!DRILLS[e.id];
+    return e.song && (q ? e.name.toLowerCase().includes(q) : filter === 'all' || e.level === +filter);
+  });
+  if (filter === 'all') list.sort((a, b) => a.level - b.level);
+  $('#songs').innerHTML = list.map((e) => {
     const got = all[e.id];
     const cls = got && got.best >= 90 ? 'passed' : got ? 'started' : '';
-    return `<button class="${cls}" data-ex="${e.id}"><i>${cls === 'passed' ? '✓' : badge}</i><span><b>${esc(e.name.replace(' · קל מאוד', ''))}</b><small>${note}${got ? ` · שיא ${got.best}%` : ''}</small></span></button>`;
-  };
-  const songs = EXERCISES.filter((e) => e.song);
-  $('#songs').innerHTML = songs.map((e, i) => card(e, i + 1, i < songs.length / 3 ? 'קל' : i < (songs.length * 2) / 3 ? 'בינוני' : 'מתקדם')).join('');
-  const about = { chords: ['🎶', 'כמה חורים יחד'], single: ['☝️', 'חור אחד בכל פעם'], scale: ['🪜', 'עולים ויורדים'], bends: ['🌀', 'למתקדמים'], weak: ['💪', 'מה שקשה לכם'], mine: ['✏️', 'טאב שאתם כותבים'] };
-  $('#drills').innerHTML = EXERCISES.filter((e) => about[e.id]).map((e) => card(e, ...about[e.id])).join('');
-  const last = EXERCISES.find((e) => e.id === P.ex);
-  $('#cont').textContent = `▶ המשך: ${last.name}`;
-  showStreak();
+    const badge = cls === 'passed' ? '✓' : e.song ? '♪' : DRILLS[e.id];
+    const note = [e.song ? LEVELS[e.level] : '', got ? `${got.best}%` : ''].filter(Boolean).join(' · ');
+    return `<button class="${cls}" data-ex="${e.id}"><i aria-hidden="true">${badge}</i><b><bdi>${esc(e.name)}</bdi></b><small>${note}</small></button>`;
+  }).join('') || '<p>לא נמצא שיר כזה</p>';
 }
 
 function refreshPanels() {
@@ -1490,14 +1535,17 @@ function init() {
   $('#go').onclick = async () => { if (R.on) { restart(); return; } ensureAC(); if (!an) await startMic(); tempoStart(); };
   for (const b of $$('[data-flow]')) b.onclick = () => setFlow(b.dataset.flow);
   document.addEventListener('visibilitychange', () => { if (document.hidden && R.on) restart(); });
-  $('#p-home').onclick = (e) => {
+  $('#p-home').onclick = $('#p-songs').onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.ex) openExercise(b.dataset.ex);
+    if (b.dataset.list) { filter = b.dataset.list; $('#search').value = ''; go('songs'); }
+    else if (b.dataset.f) { filter = b.dataset.f; $('#search').value = ''; renderList(); }
+    else if (b.dataset.ex) openExercise(b.dataset.ex);
     else if (b.dataset.go) { go(b.dataset.go); if (!an) startMic(); }
     else if (b.id === 'gear') go('settings');
     else if (b.id === 'cont') openExercise(P.ex);
   };
+  $('#search').oninput = renderList;
   $('#back').onclick = () => (history.state && history.state.view ? history.back() : setMode('home'));
   window.addEventListener('popstate', (e) => setMode(e.state ? e.state.view : 'home'));
   $('#optsBtn').onclick = () => $('#opts').showModal();

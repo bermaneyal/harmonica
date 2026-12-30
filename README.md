@@ -11,7 +11,7 @@ Live: https://harp.matzatiapp.co.il
 - Line loop: a line repeats until it is played cleanly; tap any line to start from it
 - Progress per song (best score, times played), a drill built from the holes you miss, and a long-note breath exercise
 - Bright, rounded design with a big "blow / draw hole N" instruction, song progress bar and a day streak
-- Home screen with song cards; separate practice, free play, tuner and settings screens
+- Short home menu; songs open in a searchable list filtered by level; separate practice, free play, tuner and settings screens
 - Light and dark mode (follows the phone by default)
 - Practice stand: landscape screen with the harmonica and only the current and next line in large text; opens by button or by turning the phone
 - Tuner, all keys G to F, adjustable A4
