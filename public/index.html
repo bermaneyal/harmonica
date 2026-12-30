@@ -316,6 +316,18 @@ body.stand .btns button { flex: 1 1 0; min-height: 40px; padding: 4px 8px; }
 body.stand #exit, body.stand #standMic:not([hidden]) { display: block; }
 @media (max-height: 420px) { body.stand .harp .nl { display: none; } }
 
+/* the whole song, tabs only */
+#wordsBtn { display: none; }
+body.stand.sheetview #wordsBtn { display: block; }
+body.stand.sheetview .harp-card, body.stand.sheetview #standInfo, body.stand.sheetview #hint, body.stand.sheetview #play, body.stand.sheetview #skip { display: none !important; }
+body.stand.sheetview #tab { display: flex; flex-direction: column; gap: .25em; overflow-y: auto; }
+body.stand.sheetview #tab .tline { display: flex; flex: none; justify-content: center; gap: .2em; margin: 0; padding: .1em; font-size: 1em; opacity: 1; }
+body.stand.sheetview #tab .tline:first-child { margin-top: auto; }
+body.stand.sheetview #tab .tline:last-child { margin-bottom: auto; }
+body.stand.sheetview #tab .tline.cur { background: var(--bg); border-radius: .3em; }
+body.stand.sheetview #tab .tk small { display: none; }
+body.stand.sheetview.words #tab .tk small { display: block; }
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
   .tk.now { transform: none; }
@@ -326,6 +338,7 @@ body.stand #exit, body.stand #standMic:not([hidden]) { display: block; }
 <header id="bar" class="bar">
   <button id="back" aria-label="חזרה">→</button>
   <div id="vTitle" class="vtitle"></div>
+  <button id="sheetBtn" aria-label="השיר בגדול" title="השיר בגדול" hidden>🎼</button>
   <button id="mic" class="primary" aria-label="מיקרופון">🎤</button>
 </header>
 
@@ -405,6 +418,7 @@ body.stand #exit, body.stand #standMic:not([hidden]) { display: block; }
       <button id="play">▶ שמע שורה</button>
       <button id="skip">דלג</button>
       <button id="optsBtn" aria-label="אפשרויות תרגול">⚙️</button>
+      <button id="wordsBtn">מילים</button>
     </div>
     <div id="mine" hidden>
       <label for="mytab"><b>הטאב שלי</b></label>
@@ -436,6 +450,7 @@ body.stand #exit, body.stand #standMic:not([hidden]) { display: block; }
       <button data-flow="tempo">לפי קצב</button>
     </div>
     <button id="standBtn">📺 מסך תרגול לרוחב</button>
+    <button id="sheetOpt">🎼 השיר בגדול: רק הטאבים</button>
     <label class="easy"><input id="easy" type="checkbox"> מצב סלחני: מספיק שרוב הצליל בחור ובכיוון הנכון</label>
     <label class="easy"><input id="loop" type="checkbox"> חזרה על שורה: עוברים לבאה רק כשהיא נקייה</label>
     <details>
@@ -1209,13 +1224,14 @@ function breathFeed(r, now) {
 }
 
 // ------------------------------------------------------------------ practice stand
-const stand = { on: false, full: false, lock: null, dismissed: false };
+const stand = { on: false, full: false, lock: null, dismissed: false, sheet: false };
 const sideways = matchMedia('(min-aspect-ratio: 3/2) and (max-height: 520px)');
 
 // The largest text at which the current line and the next one fit without scrolling.
+// The whole-song view fits everything if it can stay readable, and otherwise scrolls.
 function fitStand() {
   const box = $('#tab');
-  let lo = 14, hi = 72;
+  let lo = stand.sheet ? 24 : 14, hi = 72;
   while (hi - lo > 1) {
     const mid = (lo + hi) >> 1;
     box.style.fontSize = `${mid}px`;
@@ -1224,6 +1240,11 @@ function fitStand() {
   }
   box.style.fontSize = `${lo}px`;
   box.scrollTop = 0;
+  if (!stand.sheet) return;
+  if (box.scrollHeight > box.clientHeight) box.style.fontSize = '38px';
+  const cur = box.querySelector('.tline.cur');
+  if (cur) box.scrollTop = cur.offsetTop - (box.clientHeight - cur.offsetHeight) / 2;
+  else if (P.done) box.scrollTop = box.scrollHeight;
 }
 
 async function keepAwake() {
@@ -1231,10 +1252,12 @@ async function keepAwake() {
 }
 
 // byButton: a tap, so full screen, landscape lock and the microphone are allowed.
-async function enterStand(byButton) {
+async function enterStand(byButton, sheet = false) {
   if (stand.on) return;
   stand.on = true;
+  stand.sheet = sheet;
   document.body.classList.add('stand');
+  document.body.classList.toggle('sheetview', sheet);
   renderTab();
   keepAwake();
   if (!byButton) return;
@@ -1257,7 +1280,8 @@ function exitStand(byUser) {
   if (!stand.on) return;
   stand.on = stand.full = false;
   stand.dismissed = byUser && sideways.matches;
-  document.body.classList.remove('stand');
+  document.body.classList.remove('stand', 'sheetview');
+  stand.sheet = false;
   $('#tab').style.fontSize = '';
   try { screen.orientation.unlock(); } catch { /* not locked */ }
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -1451,6 +1475,7 @@ function setMode(m) {
 
 function showTitle() {
   const ex = EXERCISES.find((e) => e.id === P.ex);
+  $('#sheetBtn').hidden = mode !== 'practice' || P.ex === 'breath';
   $('#vTitle').textContent = { practice: ex ? ex.name : '', songs: filter === 'drills' ? 'תרגילים' : 'שירים', free: 'נגינה חופשית', tuner: 'טיונר', settings: 'הגדרות' }[mode] || '';
 }
 
@@ -1568,6 +1593,10 @@ function init() {
   $('#loop').onchange = (e) => { loopLine = e.target.checked; LS.set('harp-loop', loopLine ? '1' : ''); if (R.on) restart(P.li); else renderTab(); };
   $('#tab').onclick = (e) => { const ln = e.target.closest('.tline'); if (ln) { stopPlayback(); restart(+ln.dataset.li); } };
   $('#standBtn').onclick = () => { $('#opts').close(); enterStand(true); };
+  $('#sheetBtn').onclick = () => enterStand(true, true);
+  $('#sheetOpt').onclick = () => { $('#opts').close(); enterStand(true, true); };
+  document.body.classList.toggle('words', LS.get('harp-sheetwords', '') === '1');
+  $('#wordsBtn').onclick = () => { LS.set('harp-sheetwords', document.body.classList.toggle('words') ? '1' : ''); fitStand(); };
   $('#exit').onclick = () => exitStand(true);
   $('#standMic').onclick = standMic;
   sideways.addEventListener('change', autoStand);
