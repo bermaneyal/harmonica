@@ -1595,8 +1595,8 @@ function init() {
   $('#standBtn').onclick = () => { $('#opts').close(); enterStand(true); };
   $('#sheetBtn').onclick = () => enterStand(true, true);
   $('#sheetOpt').onclick = () => { $('#opts').close(); enterStand(true, true); };
-  document.body.classList.toggle('words', LS.get('harp-sheetwords', '') === '1');
-  $('#wordsBtn').onclick = () => { LS.set('harp-sheetwords', document.body.classList.toggle('words') ? '1' : ''); fitStand(); };
+  document.body.classList.toggle('words', LS.get('harp-sheetwords', '1') !== '0');
+  $('#wordsBtn').onclick = () => { LS.set('harp-sheetwords', document.body.classList.toggle('words') ? '1' : '0'); fitStand(); };
   $('#exit').onclick = () => exitStand(true);
   $('#standMic').onclick = standMic;
   sideways.addEventListener('change', autoStand);
