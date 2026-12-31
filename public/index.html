@@ -116,6 +116,18 @@ body[data-mode=practice] .readout .big { font-size: 1.25rem; }
 .tk bdi { line-height: 1.3; }
 .tk small { font-size: .8rem; font-weight: 500; color: var(--ink); white-space: nowrap; }
 .tk.hit small { color: #fff; }
+.tk.now small { font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.drafts { display: grid; gap: 10px; }
+.drafts h2 { margin: 0; }
+.drafts .card { display: grid; gap: 8px; }
+.drafts .tline { opacity: 1; cursor: default; padding: 0; }
+.drafts .tab { max-height: none; }
+.drafts a { color: var(--draw-deep); }
+.drafts .acts { display: flex; gap: 8px; }
+.drafts .acts button { flex: 1; }
+.tag { font-style: normal; font-size: .72rem; font-weight: 700; padding: 1px 7px; margin-inline-start: 6px; border-radius: 8px; background: var(--blow); color: #fff; }
+#source a { color: var(--draw-deep); }
+body.stand #source { display: none; }
 .tk { min-width: 38px; padding: 4px 8px; text-align: center; border-radius: 8px; border: 1px solid var(--line); font-weight: 700; font-variant-numeric: tabular-nums; }
 .tk.b { color: var(--blow); } .tk.d { color: var(--draw); }
 .tk.done { background: var(--line); color: var(--muted); }
@@ -375,6 +387,7 @@ body.stand.sheetview.words #tab .tk small { display: block; }
   </section>
 
   <section id="p-songs" class="home" hidden>
+    <div id="drafts" class="drafts" hidden></div>
     <div class="find">
       <input id="search" type="search" placeholder="חיפוש שיר" aria-label="חיפוש שיר">
       <div id="chips" class="chips" role="group" aria-label="סינון לפי רמה">
@@ -407,6 +420,7 @@ body.stand.sheetview.words #tab .tk small { display: block; }
       <select id="ex"></select>
     </label>
     <div id="prog" class="small"></div>
+    <div id="source" class="small" hidden></div>
     <div id="breath" class="breath" hidden>
       <div id="bTime" class="tnote">0.0</div>
       <div class="bar"><div id="bBar"></div></div>
@@ -668,7 +682,7 @@ function parseTab(text, base) {
 }
 function parseTok(tok, base) {
   const t = tok.replace(/[’‘`´׳]/g, "'").replace(/״/g, "''");
-  const m = /^(-?)(\d{1,2})(?:~(\d{1,2}))?('{0,2})$/.exec(t);
+  const m = /^(-?)(\d{1,2})(?:~(\d{1,2}))?('{0,3})$/.exec(t);
   if (!m) return { tok, ok: false };
   const dir = m[1] ? 'd' : 'b', h1 = +m[2], h2 = m[3] ? +m[3] : 0, bend = m[4].length;
   if (h1 < 1 || h1 > 10) return { tok, ok: false };
@@ -705,7 +719,7 @@ const LS = {
     } catch {}
   },
 };
-const SYNCED = /^harp-(progress|breath|days|weak|mytab|key|a4|theme|easy|loop|flow|bpm|sheetwords|words-[a-z]+)$/;
+const SYNCED = /^harp-(progress|breath|days|weak|mytab|key|a4|theme|easy|loop|flow|bpm|sheetwords|words-[\p{L}\p{N}-]+)$/u;
 const DIRN = { b: 'נשיפה', d: 'שאיפה' };
 const span = (hs) => `\u2066${hs[0]}–${hs[hs.length - 1]}\u2069`;
 const BENDN = ['', 'כיפוף חצי טון', 'כיפוף טון', 'כיפוף טון וחצי'];
@@ -946,6 +960,7 @@ function loadExercise(id) {
   P.ex = EXERCISES.some((e) => e.id === id) ? id : 'chords';
   LS.set('harp-ex', P.ex);
   $('#ex').value = P.ex;
+  showSource();
   $('#mine').hidden = P.ex !== 'mine';
   $('#breath').hidden = P.ex !== 'breath';
   $('#p-practice').classList.toggle('breathing', P.ex === 'breath');
@@ -955,6 +970,8 @@ function loadExercise(id) {
   $('#words').value = wordsText(P.ex);
   if (P.ex === 'mine') { $('#mytab').value = LS.get('harp-mytab', ''); checkMine(); }
   P.lines = parseTab(exText(P.ex), base).map((ln) => ln.filter((s) => s.ok)).filter((ln) => ln.length);
+  const sung = EXERCISES.find((e) => e.id === P.ex).syllables;
+  if (sung) P.lines.flat().forEach((s, i) => { s.syl = sung[i] || ''; });
   restart(0);
 }
 
@@ -1092,9 +1109,11 @@ function renderTab() {
   renderBubble();
   const words = wordsText(P.ex).split('\n');
   $('#tab').innerHTML = P.lines.map((ln, li) => {
-    const syl = syllables(words[li]);
+    // Words typed on this phone win over the ones that came with an added song.
+    const typed = wordsText(P.ex);
+    const syl = typed ? syllables(words[li]) : ln.map((s) => s.syl || '');
     // Hebrew words read right to left, so the notes of that line do too.
-    const dir = /[\u0590-\u05FF]/.test(words[li] || '') ? 'rtl' : 'ltr';
+    const dir = /[\u0590-\u05FF]/.test(syl.join('')) ? 'rtl' : 'ltr';
     return `<div class="tline ${li === P.li ? 'cur' : ''}" data-li="${li}" dir="${dir}">${ln.map((s, si) => {
     const done = P.done || li < P.li || (li === P.li && si < P.si);
     const now = !P.done && li === P.li && si === P.si;
@@ -1306,7 +1325,8 @@ function activity() {
   if (mode !== 'practice') return null;
   if (P.ex === 'breath') return { activityType: 'breathing', activityId: 'breathing', activityTitle: 'תרגיל נשימה' };
   const e = EXERCISES.find((x) => x.id === P.ex), type = e.song ? 'song' : 'exercise';
-  return { activityType: type, activityId: `${type}-${e.id}`, activityTitle: e.name };
+  // An added song's id is already the stable activity id.
+  return { activityType: type, activityId: e.external ? e.id : `${type}-${e.id}`, activityTitle: e.name };
 }
 
 /** The current visit's record, opened on the first sound or step. */
@@ -1426,12 +1446,117 @@ function deleteLog() {
   renderLog();
 }
 
+// ------------------------------------------------------------------ added songs
+// Songs that arrive through the server (from Muse). Published ones join the
+// song list and are kept on the phone for offline; drafts wait for approval.
+const SONGS_KEY = 'harp.songs.v1';
+let drafts = [];
+
+const addedSongs = () => { try { return JSON.parse(LS.get(SONGS_KEY, '[]')) || []; } catch { return []; } };
+const songText = (s) => (s.lines ? s.lines.join(' | ') : s.tab);
+const isNew = (e) => Date.now() - Date.parse(e.createdAt) < 7 * 864e5;
+
+function applySongs() {
+  for (let i = EXERCISES.length - 1; i >= 0; i--) if (EXERCISES[i].external) EXERCISES.splice(i, 1);
+  const list = addedSongs();
+  drafts = list.filter((s) => s.status === 'draft');
+  EXERCISES.splice(EXERCISES.findIndex((e) => e.gen), 0, ...list.filter((s) => s.status === 'published').map((s) => ({
+    id: s.id, external: true, song: true, level: s.difficulty, name: s.title, tab: songText(s), syllables: s.syllables,
+    artist: s.artist, key: s.harmonicaKey, addedBy: s.addedBy, sourceUrl: s.sourceUrl, sourceLabel: s.sourceLabel, createdAt: s.createdAt,
+  })));
+}
+
+function buildOptions() {
+  const opts = (list) => list.map((e) => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('');
+  $('#ex').innerHTML = `<optgroup label="תרגילים">${opts(EXERCISES.filter((e) => !e.song && e.tab != null))}</optgroup>
+    <optgroup label="שירים">${opts(EXERCISES.filter((e) => e.song))}</optgroup>
+    <optgroup label="משלי">${opts(EXERCISES.filter((e) => e.tab == null))}</optgroup>`;
+}
+
+/** Puts a changed list into effect without disturbing a song being practiced. */
+function useSongs() {
+  applySongs();
+  buildOptions();
+  const gone = !EXERCISES.some((e) => e.id === P.ex);
+  if (gone || mode !== 'practice') loadExercise(P.ex);
+  else { $('#ex').value = P.ex; showProgress(); }
+  if (mode === 'home') renderHome();
+  if (mode === 'songs') { renderList(); showTitle(); }
+}
+
+async function loadSongs() {
+  if (!account) return;
+  try {
+    const { songs } = await api('/api/songs?status=all');
+    const text = JSON.stringify(songs.filter((s) => !s.builtIn && s.status !== 'archived'));
+    if (text === LS.get(SONGS_KEY, '[]')) return;
+    LS.set(SONGS_KEY, text);
+    useSongs();
+  } catch { /* offline: keep what we have */ }
+}
+
+const link = (url, label) => (/^https?:\/\//i.test(url || '') ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer"><bdi>${esc(label || 'קישור')}</bdi></a>` : label ? `<bdi>${esc(label)}</bdi>` : '');
+function credit(s) {
+  const from = link(s.sourceUrl, s.sourceLabel);
+  return `נוסף ${s.addedBy === 'muse' ? 'על ידי Muse' : 'ידנית'}${from ? `, מקור: ${from}` : ''}`;
+}
+const otherKey = (key) => key && key !== KEYS.find((k) => k[1] === base)[0];
+
+function showSource() {
+  const e = EXERCISES.find((x) => x.id === P.ex), box = $('#source');
+  box.hidden = !e.external;
+  if (e.external) box.innerHTML = `${e.artist ? `<bdi>${esc(e.artist)}</bdi> · ` : ''}${credit(e)}${otherKey(e.key) ? ` · נכתב למפוחית <bdi>${esc(e.key)}</bdi>` : ''}`;
+}
+
+function renderDrafts() {
+  const box = $('#drafts');
+  box.hidden = filter === 'drills' || !drafts.length;
+  if (box.hidden) { box.innerHTML = ''; return; }
+  box.innerHTML = '<h2>ממתינים לאישור</h2>' + drafts.map((s) => {
+    let i = 0;
+    const lines = parseTab(songText(s), base).map((ln) => `<div class="tline" dir="${/[\u0590-\u05FF]/.test((s.syllables || []).join('')) ? 'rtl' : 'ltr'}">${ln.map((st) => {
+      const syl = s.syllables && s.syllables[i++];
+      return `<span class="tk ${st.dir || ''}"><bdi dir="ltr">${esc(st.tok)}</bdi>${syl ? `<small dir="auto">${esc(syl)}</small>` : ''}</span>`;
+    }).join('')}</div>`).join('');
+    return `<article class="card"><b><bdi>${esc(s.title)}</bdi></b>
+      <div class="small">${s.artist ? `<bdi>${esc(s.artist)}</bdi> · ` : ''}${LEVELS[s.difficulty]} · מפוחית <bdi>${esc(s.harmonicaKey)}</bdi> · ${credit(s)}</div>
+      <div class="tab" dir="ltr">${lines}</div>
+      <div class="acts"><button class="primary" data-publish="${esc(s.id)}">פרסם</button><button data-discard="${esc(s.id)}">מחק</button></div></article>`;
+  }).join('');
+}
+
+async function decide(id, publish) {
+  const song = drafts.find((s) => s.id === id);
+  if (!publish && !confirm(`למחוק את "${song ? song.title : id}"?`)) return;
+  showMsg('');
+  try {
+    await api(`/api/songs/${encodeURIComponent(id)}`, publish ? { status: 'published' } : {}, publish ? 'PATCH' : 'DELETE');
+    await loadSongs();
+  } catch { showMsg('לא הצלחנו לעדכן את השיר. בדקו את החיבור ונסו שוב'); }
+}
+
+// A link to a song, as returned by the API: /#song/<id>
+async function openLink(ready) {
+  const m = /^#song\/(.+)$/.exec(location.hash);
+  if (!m) return;
+  history.replaceState(history.state, '', location.pathname);
+  let id;
+  try { id = decodeURIComponent(m[1]); } catch { return; }
+  await ready;
+  const e = EXERCISES.find((x) => x.song && (x.external ? x.id : `song-${x.id}`) === id);
+  // No tap yet, so the microphone is left for the user to start.
+  if (e) { loadExercise(e.id); go('practice'); return; }
+  filter = 'all';
+  go('songs');
+  if (!drafts.some((d) => d.id === id)) showMsg(account ? 'השיר לא נמצא' : 'כדי לראות את השיר צריך להתחבר, בהגדרות');
+}
+
 // ------------------------------------------------------------------ account and sync
 // Optional: without signing in everything stays on this device.
 let account = null, syncing = false;
 
-async function api(path, body) {
-  const r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+async function api(path, body, method = 'POST') {
+  const r = await fetch(path, body === undefined ? {} : { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (!r.ok) throw Object.assign(new Error('request failed'), { status: r.status });
   return r.status === 204 ? null : r.json();
 }
@@ -1448,7 +1573,7 @@ async function checkAccount() {
   $('#accOut').hidden = !!account;
   $('#accIn').hidden = !account;
   $('#accName').textContent = account || '';
-  if (account) sync();
+  if (account) { sync(); await loadSongs(); }
 }
 
 async function sync() {
@@ -1517,6 +1642,8 @@ async function makeToken() {
 async function signOut() {
   await api('/auth/logout', {}).catch(() => {});
   $('#tokenText').hidden = true;
+  LS.set(SONGS_KEY, '[]');
+  useSongs();
   checkAccount();
 }
 
@@ -1778,7 +1905,8 @@ function setMode(m) {
   showTitle();
   if (mode === 'home') renderHome();
   if (mode === 'songs') renderList();
-  if (mode === 'home' || mode === 'log') sync();
+  if (mode === 'home' || mode === 'songs' || mode === 'log') sync();
+  if (mode === 'home' || mode === 'songs') loadSongs();
   if (mode === 'log') { $('#logMsg').textContent = ''; $('#logText').hidden = true; renderLog(); }
   if (mode === 'practice') { renderTab(); autoStand(); }
   refreshPanels();
@@ -1811,7 +1939,7 @@ let filter = 'all';
 
 function renderHome() {
   $('#contName').textContent = EXERCISES.find((e) => e.id === P.ex).name;
-  $('#songCount').textContent = EXERCISES.filter((e) => e.song).length;
+  $('#songCount').textContent = EXERCISES.filter((e) => e.song).length + (drafts.length ? ` · ${drafts.length} לאישור` : '');
   showStreak();
 }
 
@@ -1825,13 +1953,15 @@ function renderList() {
     if (drills) return !!DRILLS[e.id];
     return e.song && (q ? e.name.toLowerCase().includes(q) : filter === 'all' || e.level === +filter);
   });
-  if (filter === 'all') list.sort((a, b) => a.level - b.level);
+  // Added songs come first, newest first; then the built-in ones from easy to hard.
+  if (!drills) list.sort((a, b) => (b.external ? Date.parse(b.createdAt) : 0) - (a.external ? Date.parse(a.createdAt) : 0) || a.level - b.level);
+  renderDrafts();
   $('#songs').innerHTML = list.map((e) => {
     const got = all[e.id];
     const cls = got && got.best >= 90 ? 'passed' : got ? 'started' : '';
     const badge = cls === 'passed' ? '✓' : e.song ? '♪' : DRILLS[e.id];
     const note = [e.song ? LEVELS[e.level] : '', got ? `${got.best}%` : ''].filter(Boolean).join(' · ');
-    return `<button class="${cls}" data-ex="${e.id}"><i aria-hidden="true">${badge}</i><b><bdi>${esc(e.name)}</bdi></b><small>${note}</small></button>`;
+    return `<button class="${cls}" data-ex="${esc(e.id)}"><i aria-hidden="true">${badge}</i><b><bdi>${esc(e.name)}</bdi>${e.external && isNew(e) ? '<em class="tag">חדש</em>' : ''}</b><small>${note}</small></button>`;
   }).join('') || '<p>לא נמצא שיר כזה</p>';
 }
 
@@ -1844,6 +1974,7 @@ function setKey(v) {
   LS.set('harp-key', String(v));
   buildHarp();
   pts.length = 0;
+  if (mode === 'songs') renderList();
   loadExercise(P.ex);
   refreshPanels();
 }
@@ -1855,10 +1986,8 @@ function init() {
   $('#a4').value = String(a4);
   $('#a4v').textContent = String(a4);
   $('#a4').oninput = (e) => { a4 = +e.target.value; $('#a4v').textContent = String(a4); LS.set('harp-a4', String(a4)); };
-  const opts = (list) => list.map((e) => `<option value="${e.id}">${esc(e.name)}</option>`).join('');
-  $('#ex').innerHTML = `<optgroup label="תרגילים">${opts(EXERCISES.filter((e) => !e.song && e.tab != null))}</optgroup>
-    <optgroup label="שירים, מהקל לקשה">${opts(EXERCISES.filter((e) => e.song))}</optgroup>
-    <optgroup label="משלי">${opts(EXERCISES.filter((e) => e.tab == null))}</optgroup>`;
+  applySongs();
+  buildOptions();
   $('#ex').onchange = (e) => { stopPlayback(); loadExercise(e.target.value); };
   $('#mytab').oninput = (e) => { LS.set('harp-mytab', e.target.value); checkMine(); P.lines = parseTab(e.target.value, base).map((ln) => ln.filter((s) => s.ok)).filter((ln) => ln.length); restart(0); };
   $('#words').oninput = (e) => { LS.set('harp-words-' + P.ex, e.target.value.trim() ? e.target.value : ''); renderTab(); };
@@ -1878,6 +2007,8 @@ function init() {
     if (b.dataset.list) { filter = b.dataset.list; $('#search').value = ''; go('songs'); }
     else if (b.dataset.f) { filter = b.dataset.f; $('#search').value = ''; renderList(); }
     else if (b.dataset.ex) openExercise(b.dataset.ex);
+    else if (b.dataset.publish) decide(b.dataset.publish, true);
+    else if (b.dataset.discard) decide(b.dataset.discard, false);
     else if (b.dataset.go) { go(b.dataset.go); if (!an) startMic(); }
     else if (b.dataset.page) go(b.dataset.page);
     else if (b.id === 'gear') go('settings');
@@ -1894,7 +2025,7 @@ function init() {
   $('#delLog').onclick = deleteLog;
   // Closing or leaving the tab must not lose a visit.
   window.addEventListener('pagehide', saveVisit);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) saveVisit(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { saveVisit(); sync(); } });
   setInterval(() => { if (visit && Date.now() - visit.last > IDLE) endVisit(); else saveVisit(); }, 10000);
   $('#back').onclick = () => (history.state && history.state.view ? history.back() : setMode('home'));
   window.addEventListener('popstate', (e) => setMode(e.state ? e.state.view : 'home'));
@@ -1931,7 +2062,10 @@ function init() {
   document.fonts?.ready.then(() => { if (stand.on) fitStand(); });
   autoStand();
   showLoginResult();
-  checkAccount();
+  const ready = checkAccount();
+  openLink(ready);
+  window.addEventListener('hashchange', () => openLink(loadSongs()));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadSongs(); });
 }
 init();
 

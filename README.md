@@ -16,6 +16,7 @@ Live: https://harp.matzatiapp.co.il
 - Practice log, kept only on the phone (`harp.practiceSessions.v1`): one summary per visit, weekly totals, copy or download as JSON
 - Optional Google sign-in (allow list only) with sync between devices, and a token-protected practice summary (`server/`)
 - Light and dark mode (follows the phone by default)
+- Songs added through the API (by an assistant): drafts wait for approval, published ones join the list, with optional syllables under each note, and work offline
 - Practice stand: landscape screen with the harmonica and only the current and next line in large text; opens by button or by turning the phone
 - Tuner, all keys G to F, adjustable A4
 - Installable on the phone and works offline
@@ -23,7 +24,22 @@ Live: https://harp.matzatiapp.co.il
 ## Files
 - `public/index.html`: the app. The detection engine sits between `ENGINE-START` / `ENGINE-END`; songs are in the `EXERCISES` array.
 - `public/sw.js`, `public/manifest.json`, icons: the installable app
-- `test/engine.test.mjs`: runs the engine on synthetic signals: `node --test test/engine.test.mjs`
+- `server/`: sign-in, sync, practice summary and the songs store (`songs.mjs`)
+- `test/`: the engine on synthetic signals, and the server: `node --test test/*.test.mjs`
+
+## Songs API
+Uses the same personal token as the practice summary (`Authorization: Bearer <token>`).
+
+| Request | |
+| --- | --- |
+| `POST /api/songs` | `title`, `tab` required; `artist`, `harmonicaKey` (default C), `lines`, `syllables`, `difficulty` 1-3, `sourceUrl`, `sourceLabel`, `status` `draft` (default) or `published`. Honors `Idempotency-Key`. `201`, `409` (exists), `422` (problems), `429` (20 a day) |
+| `GET /api/songs?status=draft\|published\|all` | built-in and added songs |
+| `GET /api/songs/:id` | one song |
+| `PATCH /api/songs/:id` | change fields or `status` |
+| `DELETE /api/songs/:id` | archives; practice history stays |
+
+Tab: `4` blow, `-4` draw, `-3'` `-3''` `-3'''` bends the hole allows, `(123)` / `(-123)` chords, new line or `|` between lines.
+`syllables` has one string or `null` per note, with a trailing `-` inside a word.
 
 ## Deploy
 Static, served by Caddy from `/srv/harp`: `rsync -a --delete public/ /srv/harp/`

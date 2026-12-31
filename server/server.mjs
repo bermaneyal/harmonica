@@ -2,10 +2,12 @@
 // server forwards /auth/* and /api/* here. No dependencies beyond Node itself.
 //
 // Configuration (environment): ORIGIN, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
-// ALLOWED_EMAILS (comma separated), SESSION_KEY (64 hex chars), DB_PATH, PORT.
+// ALLOWED_EMAILS (comma separated), SESSION_KEY (64 hex chars), DB_PATH, PORT,
+// APP_HTML (the deployed app, for its built-in songs).
 import { createServer } from 'node:http'
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
+import { songStore } from './songs.mjs'
 
 const need = (name) => {
   const v = process.env[name]
@@ -23,7 +25,7 @@ const STATE_COOKIE = 'harp_state'
 const SESSION_DAYS = 90
 const MAX_BODY = 2 * 1024 * 1024
 // What may be synced: progress, records, the user's own tab and words, settings.
-const ITEM = /^harp-(progress|breath|days|weak|mytab|key|a4|theme|easy|loop|flow|bpm|sheetwords|words-[a-z]{1,20})$/
+const ITEM = /^harp-(progress|breath|days|weak|mytab|key|a4|theme|easy|loop|flow|bpm|sheetwords|words-[\p{L}\p{N}-]{1,80})$/u
 
 // ---------------------------------------------------------------- storage
 
@@ -35,6 +37,10 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS users (email TEXT PRIMARY KEY, cleared INTEGER NOT NULL DEFAULT 0, token_hash TEXT);
 `)
 const q = (sql) => db.prepare(sql)
+// What the personal token may do; a column so that it can be narrowed later.
+const SCOPES = 'practice:read songs:write'
+if (!q('PRAGMA table_info(users)').all().some((c) => c.name === 'scopes')) db.exec(`ALTER TABLE users ADD COLUMN scopes TEXT NOT NULL DEFAULT '${SCOPES}'`)
+const songs = songStore(db, { appHtml: process.env.APP_HTML || '/srv/harp/index.html', origin: ORIGIN })
 const user = (email) => {
   q('INSERT OR IGNORE INTO users (email) VALUES (?)').run(email)
   return q('SELECT * FROM users WHERE email = ?').get(email)
@@ -164,11 +170,11 @@ function sessionEmail(req) {
   return s.exp > Date.now() && ALLOWED.includes(s.email) ? s.email : null
 }
 
-function tokenEmail(req) {
+function tokenEmail(req, scope = 'practice:read') {
   const m = /^Bearer ([\w-]{20,})$/.exec(req.headers.authorization || '')
   if (!m) return null
-  const u = q('SELECT email FROM users WHERE token_hash = ?').get(hash(m[1]))
-  return u && ALLOWED.includes(u.email) ? u.email : null
+  const u = q('SELECT email, scopes FROM users WHERE token_hash = ?').get(hash(m[1]))
+  return u && ALLOWED.includes(u.email) && u.scopes.split(' ').includes(scope) ? u.email : null
 }
 
 const send = (res, status, body, headers = {}) => {
@@ -210,6 +216,28 @@ async function callback(req, res, url) {
 
 // ---------------------------------------------------------------- routes
 
+// Another site cannot send JSON here with the user's cookie.
+const fromApp = (req) => req.headers.origin === ORIGIN && String(req.headers['content-type']).startsWith('application/json')
+
+/** /api/songs and /api/songs/:id, for the token or the signed-in owner. */
+async function songRoute(req, res, url) {
+  const writes = req.method !== 'GET'
+  const byToken = !!req.headers.authorization
+  const email = byToken ? tokenEmail(req, writes ? 'songs:write' : 'practice:read') : sessionEmail(req)
+  if (!email) return send(res, 401, { error: 'unauthorized' })
+  if (writes && !byToken && !fromApp(req)) return send(res, 403, { error: 'forbidden' })
+  const who = byToken ? 'muse' : 'eyal'
+  let id
+  try { id = decodeURIComponent(url.pathname.slice('/api/songs/'.length)) } catch { return send(res, 404, { error: 'not found' }) }
+  const root = url.pathname === '/api/songs'
+  if (root && req.method === 'GET') return send(res, 200, { songs: songs.list(email, url.searchParams.get('status')) })
+  if (root && req.method === 'POST') return send(res, 201, songs.create(email, who, await readBody(req), req.headers['idempotency-key']))
+  if (!root && req.method === 'GET') return send(res, 200, songs.get(email, id))
+  if (!root && req.method === 'PATCH') return send(res, 200, songs.update(email, who, id, await readBody(req)))
+  if (!root && req.method === 'DELETE') return send(res, 200, songs.update(email, who, id, { status: 'archived' }))
+  return send(res, 404, { error: 'not found' })
+}
+
 async function readBody(req) {
   const parts = []
   let size = 0
@@ -226,6 +254,7 @@ async function route(req, res) {
   const at = `${req.method} ${url.pathname}`
   if (at === 'GET /auth/login') return login(res)
   if (at === 'GET /auth/callback') return callback(req, res, url)
+  if (url.pathname === '/api/songs' || url.pathname.startsWith('/api/songs/')) return songRoute(req, res, url)
 
   // For an assistant holding the personal token.
   if (at === 'GET /api/practice/summary') {
@@ -245,8 +274,7 @@ async function route(req, res) {
   if (!email) return send(res, 401, { error: 'signed out' })
   if (at === 'GET /api/me') return send(res, 200, { email })
   if (req.method !== 'POST') return send(res, 404, { error: 'not found' })
-  // Another site cannot send JSON here with the user's cookie.
-  if (req.headers.origin !== ORIGIN || !String(req.headers['content-type']).startsWith('application/json')) return send(res, 403, { error: 'forbidden' })
+  if (!fromApp(req)) return send(res, 403, { error: 'forbidden' })
   if (url.pathname === '/auth/logout') return send(res, 204, undefined, { 'Set-Cookie': cookie(SESSION_COOKIE, '', 0) })
   if (url.pathname === '/api/sync') return send(res, 200, sync(email, await readBody(req)))
   if (url.pathname === '/api/token') {
@@ -262,7 +290,7 @@ async function route(req, res) {
 export const server = createServer((req, res) => {
   route(req, res).catch((e) => {
     if (!e.status) console.error(e)
-    if (!res.headersSent) send(res, e.status || 500, { error: e.status ? e.message : 'server error' })
+    if (!res.headersSent) send(res, e.status || 500, e.body || { error: e.status ? e.message : 'server error' })
   })
 })
 server.listen(Number(process.env.PORT ?? 8804), '127.0.0.1')
