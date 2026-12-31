@@ -17,6 +17,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request
   const url = new URL(req.url)
   if (req.method !== 'GET' || url.origin !== location.origin) return // fonts etc. go straight to the network
+  if (/^\/(api|auth)\//.test(url.pathname)) return // accounts and sync are never cached
   const key = req.mode === 'navigate' ? '/' : req
   e.respondWith(
     fetch(req)

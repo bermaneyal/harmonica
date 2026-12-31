@@ -14,6 +14,7 @@ Live: https://harp.matzatiapp.co.il
 - Short home menu; songs open in a searchable list filtered by level; separate practice, free play, tuner and settings screens
 - Whole-song view: all the tabs in large type, landscape, following along (words optional)
 - Practice log, kept only on the phone (`harp.practiceSessions.v1`): one summary per visit, weekly totals, copy or download as JSON
+- Optional Google sign-in (allow list only) with sync between devices, and a token-protected practice summary (`server/`)
 - Light and dark mode (follows the phone by default)
 - Practice stand: landscape screen with the harmonica and only the current and next line in large text; opens by button or by turning the phone
 - Tuner, all keys G to F, adjustable A4

@@ -231,6 +231,9 @@ body:not(.stand) .btns #play { flex: 1; font-size: 1.1rem; background: var(--ok)
 .vtitle { flex: 1; text-align: center; font-weight: 800; color: var(--muted); }
 body[data-mode=home] .bar, body.stand .bar { display: none; }
 body[data-mode=settings] #mic, body[data-mode=songs] #mic, body[data-mode=log] #mic { visibility: hidden; }
+.account h2 { margin-top: 0; }
+#accIn { display: grid; gap: 10px; }
+.btnlink { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 16px; background: var(--ok); color: #fff; font-weight: 700; text-decoration: none; }
 .week { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
 .week b { display: block; font-size: 1.8rem; font-weight: 800; }
 .week small { color: var(--muted); }
@@ -488,11 +491,26 @@ body.stand.sheetview.words #tab .tk small { display: block; }
     <div id="logMsg" class="small" aria-live="polite"></div>
     <textarea id="logText" dir="ltr" rows="6" readonly hidden></textarea>
     <div id="history" class="card history"></div>
-    <p class="small">נשמר רק בטלפון הזה, בלי הקלטות. הסיכום יוצא ממנו רק כשאתם מעתיקים או מורידים.</p>
+    <p class="small">בלי הקלטות. הנתונים נשמרים בטלפון, ואם התחברתם גם בחשבון שלכם.</p>
     <button id="delLog">מחק היסטוריה</button>
   </section>
 
   <section id="p-settings" class="settings" hidden>
+    <div id="account" class="card account" hidden>
+      <h2>חשבון</h2>
+      <div id="accOut">
+        <p class="small">התחברו כדי לגבות את ההתקדמות ולסנכרן בין מכשירים.</p>
+        <a class="btnlink" href="/auth/login">התחברות עם Google</a>
+      </div>
+      <div id="accIn" hidden>
+        <bdi id="accName"></bdi>
+        <div id="syncState" class="small" aria-live="polite"></div>
+        <button id="syncNow">🔄 סנכרון עכשיו</button>
+        <button id="mkToken">טוקן ל־Muse</button>
+        <textarea id="tokenText" dir="ltr" rows="2" readonly hidden></textarea>
+        <button id="logout">התנתקות</button>
+      </div>
+    </div>
     <div class="card controls">
       <div class="row">
         <label class="set">סולם המפוחית <select id="key"></select></label>
@@ -676,8 +694,18 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  set(k, v) {
+    try {
+      if (SYNCED.test(k) && localStorage.getItem(k) !== v) {
+        const at = JSON.parse(localStorage.getItem('harp-sync-t') || '{}');
+        at[k] = Date.now();
+        localStorage.setItem('harp-sync-t', JSON.stringify(at));
+      }
+      localStorage.setItem(k, v);
+    } catch {}
+  },
 };
+const SYNCED = /^harp-(progress|breath|days|weak|mytab|key|a4|theme|easy|loop|flow|bpm|sheetwords|words-[a-z]+)$/;
 const DIRN = { b: 'נשיפה', d: 'שאיפה' };
 const span = (hs) => `\u2066${hs[0]}–${hs[hs.length - 1]}\u2069`;
 const BENDN = ['', 'כיפוף חצי טון', 'כיפוף טון', 'כיפוף טון וחצי'];
@@ -1202,7 +1230,7 @@ function tempoEnd() {
 
 function setFlow(f) {
   flow = f;
-  LS.set('harp-flow', f);
+  if (f !== LS.get('harp-flow', 'wait')) LS.set('harp-flow', f);
   for (const b of $$('[data-flow]')) b.setAttribute('aria-pressed', String(b.dataset.flow === f));
   $('#tempoCtl').hidden = f !== 'tempo';
   $('#skip').hidden = f === 'tempo';
@@ -1391,9 +1419,115 @@ function deleteLog() {
   if (!confirm('למחוק את כל היסטוריית התרגולים?')) return;
   visit = null;
   LS.set(LOG_KEY, '[]');
+  LS.set('harp-cleared', String(Date.now()));
+  sync();
   $('#logMsg').textContent = 'ההיסטוריה נמחקה';
   $('#logText').hidden = true;
   renderLog();
+}
+
+// ------------------------------------------------------------------ account and sync
+// Optional: without signing in everything stays on this device.
+let account = null, syncing = false;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) throw Object.assign(new Error('request failed'), { status: r.status });
+  return r.status === 204 ? null : r.json();
+}
+
+async function checkAccount() {
+  try {
+    account = (await api('/api/me')).email;
+    $('#account').hidden = false;
+  } catch (e) {
+    account = null;
+    // 401: there is a server, and we are signed out. Anything else: no server.
+    $('#account').hidden = e.status !== 401;
+  }
+  $('#accOut').hidden = !!account;
+  $('#accIn').hidden = !account;
+  $('#accName').textContent = account || '';
+  if (account) sync();
+}
+
+async function sync() {
+  if (!account || syncing) return;
+  syncing = true;
+  try {
+    const at = stored('harp-sync-t'), items = {};
+    for (const k of Object.keys(localStorage)) if (SYNCED.test(k)) items[k] = { v: localStorage.getItem(k), t: at[k] || 0 };
+    const res = await api('/api/sync', { items, sessions: sessions(), cleared: +LS.get('harp-cleared', 0) });
+    const now = stored('harp-sync-t'), changed = [];
+    for (const [k, got] of Object.entries(res.items)) {
+      if ((now[k] || 0) !== (at[k] || 0) || localStorage.getItem(k) === got.v) continue; // changed here meanwhile
+      localStorage.setItem(k, got.v);
+      now[k] = got.t;
+      changed.push(k);
+    }
+    save('harp-sync-t', now);
+    const all = new Map([...res.sessions, ...sessions()].filter((r) => Date.parse(r.startedAt) >= res.cleared).map((r) => [r.id, r]));
+    LS.set(LOG_KEY, JSON.stringify([...all.values()].sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt)).slice(-500)));
+    if (res.cleared) LS.set('harp-cleared', String(res.cleared));
+    applySynced(changed);
+    $('#syncState').textContent = `מסונכרן ✓ ${new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}`;
+  } catch (e) {
+    if (e.status === 401) { syncing = false; return checkAccount(); }
+    $('#syncState').textContent = 'אין חיבור כרגע. ננסה שוב אחר כך';
+  }
+  syncing = false;
+}
+
+/** Puts values that arrived from another device into effect, away from the practice screen. */
+function applySynced(changed) {
+  if (!changed.length || mode === 'practice') return;
+  const key = +LS.get('harp-key', 60);
+  if (KEYS.some((k) => k[1] === key)) base = key;
+  a4 = +LS.get('harp-a4', 440) || 440;
+  easy = LS.get('harp-easy', '') === '1';
+  loopLine = LS.get('harp-loop', '') === '1';
+  flow = LS.get('harp-flow', 'wait') === 'tempo' ? 'tempo' : 'wait';
+  $('#key').value = String(base);
+  $('#a4').value = $('#a4v').textContent = String(a4);
+  $('#easy').checked = easy;
+  $('#loop').checked = loopLine;
+  $('#bpm').value = $('#bpmv').textContent = LS.get('harp-bpm', '70');
+  $('#theme').value = LS.get('harp-theme', 'auto');
+  document.body.classList.toggle('words', LS.get('harp-sheetwords', '1') !== '0');
+  applyTheme(); readColors(); buildHarp();
+  loadExercise(P.ex);
+  setFlow(flow);
+  if (mode === 'home') renderHome();
+  if (mode === 'songs') renderList();
+  if (mode === 'log') renderLog();
+  showStreak();
+}
+
+async function makeToken() {
+  if (!confirm('ליצור טוקן חדש? טוקן קודם יפסיק לעבוד.')) return;
+  try {
+    const { token } = await api('/api/token', {});
+    const box = $('#tokenText');
+    box.hidden = false; box.value = token; box.select();
+    const copied = await navigator.clipboard.writeText(token).then(() => true, () => false);
+    $('#syncState').textContent = copied ? 'הטוקן הועתק. הוא לא יוצג שוב' : 'העתיקו את הטוקן. הוא לא יוצג שוב';
+  } catch { $('#syncState').textContent = 'לא הצלחנו ליצור טוקן'; }
+}
+
+async function signOut() {
+  await api('/auth/logout', {}).catch(() => {});
+  $('#tokenText').hidden = true;
+  checkAccount();
+}
+
+// Back from Google: say what happened, on the settings screen.
+function showLoginResult() {
+  const result = new URLSearchParams(location.search).get('login');
+  if (!result) return;
+  history.replaceState(null, '', '/');
+  setMode('home');
+  go('settings');
+  if (result !== 'ok') showMsg({ forbidden: 'החשבון הזה לא ברשימת המורשים', cancelled: 'ההתחברות בוטלה' }[result] || 'ההתחברות לא הצליחה. נסו שוב');
 }
 
 // ------------------------------------------------------------------ practice stand
@@ -1644,6 +1778,7 @@ function setMode(m) {
   showTitle();
   if (mode === 'home') renderHome();
   if (mode === 'songs') renderList();
+  if (mode === 'home' || mode === 'log') sync();
   if (mode === 'log') { $('#logMsg').textContent = ''; $('#logText').hidden = true; renderLog(); }
   if (mode === 'practice') { renderTab(); autoStand(); }
   refreshPanels();
@@ -1750,6 +1885,11 @@ function init() {
   };
   $('#search').oninput = renderList;
   $('#copyLog').onclick = copyLog;
+  $('#syncNow').onclick = sync;
+  $('#mkToken').onclick = makeToken;
+  $('#logout').onclick = signOut;
+  window.addEventListener('online', sync);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
   $('#downLog').onclick = downloadLog;
   $('#delLog').onclick = deleteLog;
   // Closing or leaving the tab must not lose a visit.
@@ -1790,6 +1930,8 @@ function init() {
   window.addEventListener('resize', () => { if (stand.on) fitStand(); });
   document.fonts?.ready.then(() => { if (stand.on) fitStand(); });
   autoStand();
+  showLoginResult();
+  checkAccount();
 }
 init();
 

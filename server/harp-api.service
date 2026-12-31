@@ -1,0 +1,22 @@
+[Unit]
+Description=Harmonica app accounts and sync
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=harp
+Group=harp
+ExecStart=/usr/local/bin/node --disable-warning=ExperimentalWarning /srv/harp-api/server.mjs
+EnvironmentFile=/etc/harp/env
+Environment=DB_PATH=/var/lib/harp/harp.db PORT=8804 TZ=Asia/Jerusalem
+Restart=always
+RestartSec=3
+MemoryMax=200M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/harp
+
+[Install]
+WantedBy=multi-user.target
