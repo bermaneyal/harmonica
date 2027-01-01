@@ -8,6 +8,7 @@ Live: https://harp.matzatiapp.co.il
 - Free play: lit holes, note name, cents, pitch graph
 - Practice: exercises and songs; either wait-for-me or tempo mode with hit/miss score
 - Forgiving mode: a step counts when the right hole and direction are more than half of the sound
+- Rhythm: note width shows its length; listening and tempo mode follow it
 - Line loop: a line repeats until it is played cleanly; tap any line to start from it
 - Progress per song (best score, times played), a drill built from the holes you miss, and a long-note breath exercise
 - Bright, rounded design with a big "blow / draw hole N" instruction, song progress bar and a day streak
@@ -32,14 +33,15 @@ Uses the same personal token as the practice summary (`Authorization: Bearer <to
 
 | Request | |
 | --- | --- |
-| `POST /api/songs` | `title`, `tab` required; `artist`, `harmonicaKey` (default C), `lines`, `syllables`, `difficulty` 1-3, `sourceUrl`, `sourceLabel`, `status` `draft` (default) or `published`. Honors `Idempotency-Key`. `201`, `409` (exists), `422` (problems), `429` (20 a day) |
+| `POST /api/songs` | `title`, `tab` required; `artist`, `harmonicaKey` (default C), `lines`, `syllables`, `beats`, `difficulty` 1-3, `sourceUrl`, `sourceLabel`, `status` `draft` (default) or `published`. Honors `Idempotency-Key`. `201`, `409` (exists), `422` (problems), `429` (20 a day) |
 | `GET /api/songs?status=draft\|published\|all` | built-in and added songs |
 | `GET /api/songs/:id` | one song |
 | `PATCH /api/songs/:id` | change fields or `status` |
 | `DELETE /api/songs/:id` | archives; practice history stays |
 
 Tab: `4` blow, `-4` draw, `-3'` `-3''` `-3'''` bends the hole allows, `(123)` / `(-123)` chords, new line or `|` between lines.
-`syllables` has one string or `null` per note, with a trailing `-` inside a word.
+`_` in the tab is a rest. `syllables` has one string or `null` per note, with a trailing `-` inside a word.
+`beats` has one length per note and rest, in quarter-note beats (0.25-8); notes are then drawn wider or narrower and played and scored in rhythm.
 
 ## Deploy
 Static, served by Caddy from `/srv/harp`: `rsync -a --delete public/ /srv/harp/`

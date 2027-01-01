@@ -76,6 +76,16 @@ test('syllables are one per note', async () => {
   assert.equal((await call('PATCH', '/api/songs/song-sung', { tab: '4 4 4 4' })).body.syllables, undefined)
 })
 
+test('beats and rests', async () => {
+  const song = { title: 'Timed', tab: '4 -4 _ 5 5', beats: [1, 0.5, 0.5, 2, 4] }
+  assert.equal((await call('POST', '/api/songs', { ...song, beats: [1, 1] })).status, 422)
+  assert.equal((await call('POST', '/api/songs', { ...song, beats: [1, 0, 1, 1, 1.1] })).body.problems.length, 2)
+  assert.equal((await call('POST', '/api/songs', { title: 'Rests', tab: '4 _ _ _' })).status, 422)
+  assert.equal((await call('POST', '/api/songs', song)).status, 201)
+  assert.deepEqual((await call('GET', '/api/songs/song-timed')).body.beats, song.beats)
+  assert.equal((await call('PATCH', '/api/songs/song-timed', { tab: '4 4 4 4' })).body.beats, undefined)
+})
+
 test('twenty new songs a day at most', async () => {
   let last
   for (let i = 0; i < 20; i++) last = await call('POST', '/api/songs', { title: `n${i}`, tab: '4 4 4 4' })

@@ -22,6 +22,7 @@ function chord(token) {
 /** One tab word in the app's notation, or null if it cannot be played. */
 export function normaliseToken(word) {
   const t = String(word).replace(/[’‘`´׳]/g, "'").replace(/״/g, "''")
+  if (t === '_') return t // a rest
   if (t.startsWith('(')) return chord(t)
   const m = /^(-?)(\d{1,2})(?:~(\d{1,2}))?('{0,3})$/.exec(t)
   if (!m) return null
@@ -43,12 +44,12 @@ function readTab(tab, problems) {
     if (!t) problems.push({ field: 'tab', position, token: w.slice(0, 20), problem: 'not a playable note: holes 1-10, "-" for draw, \' for bends the hole allows, (123) for chords' })
     return t || w
   })).filter((l) => l.length)
-  if (position < 4) problems.push({ field: 'tab', problem: 'at least 4 notes' })
+  if (lines.flat().filter((w) => w !== '_').length < 4) problems.push({ field: 'tab', problem: 'at least 4 notes' })
   if (position > 500) problems.push({ field: 'tab', problem: 'at most 500 notes' })
   return lines.map((l) => l.join(' ')).join(' | ')
 }
 
-const FIELDS = ['title', 'artist', 'harmonicaKey', 'tab', 'lines', 'syllables', 'difficulty', 'sourceUrl', 'sourceLabel', 'status']
+const FIELDS = ['title', 'artist', 'harmonicaKey', 'tab', 'lines', 'syllables', 'beats', 'difficulty', 'sourceUrl', 'sourceLabel', 'status']
 
 /** Checks the given fields and returns them cleaned up; 422 with every problem otherwise. */
 export function validate(body, have) {
@@ -99,6 +100,19 @@ export function validate(body, have) {
         if (v !== null && (typeof v !== 'string' || v.length > 20 || /[<>]/.test(v))) problems.push({ field: 'syllables', position: i + 1, problem: 'null or up to 20 characters without HTML' })
       })
       out.syllables = list.map((v) => (typeof v === 'string' && v.trim()) || null)
+    }
+  }
+  if (has('beats')) {
+    const list = body.beats
+    const tab = out.tab ?? have?.tab
+    const notes = typeof tab === 'string' ? words(tab).length : 0
+    if (!Array.isArray(list)) problems.push({ field: 'beats', problem: 'an array with one number per note' })
+    else if (list.length !== notes) problems.push({ field: 'beats', beats: list.length, notes, problem: `${list.length} beats for ${notes} notes and rests` })
+    else {
+      list.forEach((v, i) => {
+        if (!(typeof v === 'number' && v >= 0.25 && v <= 8 && Number.isInteger(v * 4))) problems.push({ field: 'beats', position: i + 1, problem: 'a number of quarter-note beats: 0.25 to 8, in steps of 0.25' })
+      })
+      out.beats = list
     }
   }
   if (partial && !FIELDS.some(has)) problems.push({ problem: `nothing to change; fields: ${FIELDS.join(', ')}` })
@@ -170,7 +184,7 @@ export function songStore(db, { appHtml, origin }) {
       const song = { ...have, ...fields, updatedAt: new Date().toISOString() }
       // A new tab without new lines or syllables makes the old ones stale.
       if (fields.tab && !fields.lines) delete song.lines
-      if (fields.tab && fields.tab !== have.tab && !fields.syllables) delete song.syllables
+      if (fields.tab && fields.tab !== have.tab) for (const f of ['syllables', 'beats']) if (!fields[f]) delete song[f]
       write(email, song)
       log(email, who, fields.status && fields.status !== have.status ? fields.status : 'update', id)
       return song

@@ -179,3 +179,14 @@ test('forgiving: a louder target hole with a leaking neighbour passes, the neigh
   assert.equal(E.mostly(r, step('4')), true)
   assert.equal(E.mostly(r, step('3')), false)
 })
+
+test('every built-in song with lengths has one per note, line by line', () => {
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8')
+  const code = html.match(/const EIGHT = [\s\S]*?\n};\n/)[0]
+  const BEATS = Function(`${code} return BEATS`)()
+  for (const [id, beats] of Object.entries(BEATS)) {
+    const tab = html.match(new RegExp(`\\{ id: '${id}', name: .*?tab: (['"])(.*?)\\1 \\}`))[2]
+    const count = (text) => text.split('|').map((l) => l.trim().split(/\s+/).length)
+    assert.deepEqual(count(beats), count(tab), id)
+  }
+})

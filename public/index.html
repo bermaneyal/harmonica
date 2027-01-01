@@ -117,6 +117,12 @@ body[data-mode=practice] .readout .big { font-size: 1.25rem; }
 .tk small { font-size: .8rem; font-weight: 500; color: var(--ink); white-space: nowrap; }
 .tk.hit small { color: #fff; }
 .tk.now small { font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.tline.timed .tk.tk { min-width: calc(var(--b) * 2.4em); }
+.rest { align-self: stretch; min-width: 1.4em; border: 2px dashed var(--line); border-radius: 10px; }
+.tline.timed .rest { min-width: calc(var(--b) * 2.4em); }
+.tk.tk.now.fill { background-image: linear-gradient(var(--ok), var(--ok)); background-repeat: no-repeat; background-position: left bottom; animation: fill var(--dur) linear var(--delay) both; }
+.tline[dir=rtl] .tk.tk.now.fill { background-position: right bottom; }
+@keyframes fill { from { background-size: 0% 7px; } to { background-size: 100% 7px; } }
 .drafts { display: grid; gap: 10px; }
 .drafts h2 { margin: 0; }
 .drafts .card { display: grid; gap: 8px; }
@@ -682,6 +688,7 @@ function parseTab(text, base) {
 }
 function parseTok(tok, base) {
   const t = tok.replace(/[’‘`´׳]/g, "'").replace(/״/g, "''");
+  if (t === '_') return { tok, ok: true, type: 'rest' };
   const m = /^(-?)(\d{1,2})(?:~(\d{1,2}))?('{0,3})$/.exec(t);
   if (!m) return { tok, ok: false };
   const dir = m[1] ? 'd' : 'b', h1 = +m[2], h2 = m[3] ? +m[3] : 0, bend = m[4].length;
@@ -694,6 +701,25 @@ function parseTok(tok, base) {
   }
   if (bend && !(BENDS[dir][h1] >= bend)) return { tok, ok: false };
   return { tok, ok: true, type: 'note', dir, hole: h1, bend, midi: base + LAYOUT[dir][h1 - 1] - bend };
+}
+/**
+ * The playable steps of a tab. Each gets its syllable and its length in beats
+ * (one value per tab word); a rest becomes time after the step before it.
+ */
+function timedLines(text, base, beats, sung) {
+  const parsed = parseTab(text, base);
+  const count = parsed.flat().length;
+  const b = beats && beats.length === count ? beats : null;
+  let i = 0, last = null;
+  return parsed.map((ln) => ln.filter((s) => {
+    const len = b ? b[i] : 0, syl = (sung && sung[i]) || '';
+    i++;
+    if (!s.ok) return false;
+    if (s.type === 'rest') { if (last) last.rest = (last.rest || 0) + (len || 1); return false; }
+    Object.assign(s, { beats: len, syl });
+    last = s;
+    return true;
+  })).filter((ln) => ln.length);
 }
 /** Forgiving match for a single-hole step: that hole is more than half of what sounds. */
 function mostly(r, s) {
@@ -755,6 +781,28 @@ const EXERCISES = [
 
 const WORDS = {"buns": ["Hot cross buns", "Hot cross buns", "One a pen-ny, two a pen-ny", "Hot cross buns"], "clair": ["Au clair de la lu-ne", "Mon a-mi Pier-rot", "Prê-te-moi ta plu-me", "Pour é-crire un mot"], "mary": ["Ma-ry had a lit-tle lamb", "Lit-tle lamb, lit-tle lamb", "Ma-ry had a lit-tle lamb, its", "fleece was white as snow"], "jacques": ["Frè-re Jac-ques", "Frè-re Jac-ques", "Dor-mez vous?", "Dor-mez vous?", "Son-nez les ma-ti-nes", "Son-nez les ma-ti-nes", "Din, dan, don", "Din, dan, don"], "twinkle": ["Twin-kle, twin-kle, lit-tle star", "How I won-der what you are", "Up a-bove the world so high", "Like a dia-mond in the sky", "Twin-kle, twin-kle, lit-tle star", "How I won-der what you are"], "yonatan": ["יוֹ-נָ-תָן", "הַ-קָּ-טָן", "רָץ בַּ-בֹּ-קֶר אֶל הַ-גָּן", "הוּא טִ-פֵּס", "עַל הָ-עֵץ", "אֶפְ-רוֹ-חִים חִ-פֵּשׂ"], "london": ["Lon-don Bridge is fal-ling down", "Fal-ling down", "Fal-ling down", "Lon-don Bridge is fal-ling down", "My fair la-dy"], "row": ["Row, row, row your boat", "Gent-ly down the stream", "Mer-ri-ly, mer-ri-ly, mer-ri-ly, mer-ri-ly", "Life is but a dream"], "macdonald": ["Old Mac-Do-nald had a farm", "E I E I O", "And on his farm he had a cow", "E I E I O"], "birthday": ["Hap-py birth-day to you", "Hap-py birth-day to you", "Hap-py birth-day dear … …", "Hap-py birth-day to you"], "ode": ["Freu-de, schö-ner Göt-ter-fun-ken", "Toch-ter aus E-ly-si-um", "Wir be-tre-ten feu-er-trun-ken", "Himm-li-sche, dein Hei-lig-tum"], "skip": ["Lost my part-ner, what'll I do?", "Lost my part-ner, what'll I do?", "Lost my part-ner, what'll I do?", "Skip to my Lou, my dar-ling"], "susanna": ["Oh I come from A-la-ba-ma with my ban-jo on my knee", "I'm go-ing to Lou-i-si-a-na my true love for to see", "Oh Su-san-na, oh don't you cry for me", "For I come from A-la-ba-ma with my ban-jo on my knee"], "bella": ["U-na mat-ti-na", "mi son sve-glia-to", "o bel-la ciao, bel-la ciao, bel-la ciao ciao ciao", "Sta-mat-ti-na mi son al-za-to", "e ho tro-va-to l'in-va-sor"], "auld": ["Should auld ac-quain-tance be for-got", "And ne-ver brought to mind?", "Should auld ac-quain-tance be for-got", "And days of auld lang syne"]};
 // Words typed on this phone win over the built-in ones.
+// Note lengths of the built-in songs, in quarter-note beats, line by line like the tabs.
+const EIGHT = '1 1 1 1 1 1 2', ROUND = '0.5 0.5 1 1 1.5 0.5 1 1 1.5 0.5 1 1 1';
+const BEATS = {
+  buns: '1 1 2 | 1 1 2 | 0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5 | 1 1 2',
+  clair: '1 1 1 1 2 2 | 1 1 1 1 4 | 1 1 1 1 2 2 | 1 1 1 1 4',
+  mary: `${EIGHT} | 1 1 2 1 1 2 | 1 1 1 1 1 1 1 1 | 1 1 1 1 4`,
+  jacques: '1 1 1 1 | 1 1 1 1 | 1 1 2 | 1 1 2 | 0.5 0.5 0.5 0.5 1 1 | 0.5 0.5 0.5 0.5 1 1 | 1 1 2 | 1 1 2',
+  twinkle: Array(6).fill(EIGHT).join(' | '),
+  yonatan: `1 1 2 | 1 1 2 | ${EIGHT} | 1 1 2 | 1 1 2 | 1 1 1 1 4`,
+  london: '1.5 0.5 1 1 1 1 2 | 1 1 2 | 1 1 2 | 1.5 0.5 1 1 1 1 2 | 2 2 1 3',
+  row: '1.5 1.5 1 0.5 1.5 | 1 0.5 1 0.5 3 | 0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5 | 1 0.5 1 0.5 3',
+  macdonald: `${EIGHT} | 1 1 1 1 4 | 1 1 1 1 1 1 1 2 | 1 1 1 1 4`,
+  birthday: '0.75 0.25 1 1 1 2 | 0.75 0.25 1 1 1 2 | 0.75 0.25 1 1 1 1 2 | 0.75 0.25 1 1 1 2',
+  ode: '1 1 1 1 1 1 1 1 | 1 1 1 1 1.5 0.5 2 | 1 1 1 1 1 1 1 1 | 1 1 1 1 1.5 0.5 2',
+  skip: Array(4).fill(EIGHT).join(' | '),
+  susanna: `${ROUND} 1 2 | ${ROUND} 1 4 | 2 2 1 2 1 1 1 1 1 3 | ${ROUND} 1 4`,
+  bella: '0.5 0.5 0.5 0.5 2 | 0.5 0.5 0.5 0.5 2 | 0.5 0.5 0.5 1.5 0.5 0.5 1.5 0.5 0.5 1 1 1 | 0.5 0.5 1 1 0.5 0.5 0.5 0.5 2 | 0.5 0.5 1 1 1 1 1 3',
+  lullaby: '0.5 0.5 2 | 0.5 0.5 2 | 0.5 0.5 1 1.5 0.5 1 2 | 0.5 0.5 1 1 | 0.5 0.5 2 | 0.5 0.5 0.5 0.5 1 1 2',
+  auld: '1 1.5 0.5 1 1 1.5 0.5 1 | 1 1.5 0.5 1 1 3 | 1 1.5 0.5 1 1 1.5 0.5 1 | 1 1.5 0.5 1 1 3',
+};
+const beatsOf = (e) => e.beats || (BEATS[e.id] && BEATS[e.id].split(/[\s|]+/).map(Number));
+
 // One entry per note: split on spaces and after hyphens.
 const syllables = (line) => String(line || '').trim().split(/\s+/).filter(Boolean).flatMap((w) => w.split(/(?<=-)/));
 const wordsText = (id) => LS.get('harp-words-' + id, '') || (WORDS[id] || []).join('\n');
@@ -969,9 +1017,8 @@ function loadExercise(id) {
   showTitle();
   $('#words').value = wordsText(P.ex);
   if (P.ex === 'mine') { $('#mytab').value = LS.get('harp-mytab', ''); checkMine(); }
-  P.lines = parseTab(exText(P.ex), base).map((ln) => ln.filter((s) => s.ok)).filter((ln) => ln.length);
-  const sung = EXERCISES.find((e) => e.id === P.ex).syllables;
-  if (sung) P.lines.flat().forEach((s, i) => { s.syl = sung[i] || ''; });
+  const e = EXERCISES.find((x) => x.id === P.ex);
+  P.lines = timedLines(exText(P.ex), base, beatsOf(e), e.syllables);
   restart(0);
 }
 
@@ -1105,6 +1152,8 @@ function renderBubble() {
   box.innerHTML = `<strong>${holes}</strong><div><b>${verb}</b>${where}</div>`;
 }
 
+const restBox = (beats) => (beats ? `<span class="rest" style="--b:${beats}" title="הפסקה"></span>` : '');
+
 function renderTab() {
   renderBubble();
   const words = wordsText(P.ex).split('\n');
@@ -1114,10 +1163,13 @@ function renderTab() {
     const syl = typed ? syllables(words[li]) : ln.map((s) => s.syl || '');
     // Hebrew words read right to left, so the notes of that line do too.
     const dir = /[\u0590-\u05FF]/.test(syl.join('')) ? 'rtl' : 'ltr';
-    return `<div class="tline ${li === P.li ? 'cur' : ''}" data-li="${li}" dir="${dir}">${ln.map((s, si) => {
+    return `<div class="tline ${li === P.li ? 'cur' : ''} ${ln.some((s) => s.beats) ? 'timed' : ''}" data-li="${li}" dir="${dir}">${ln.map((s, si) => {
     const done = P.done || li < P.li || (li === P.li && si < P.si);
     const now = !P.done && li === P.li && si === P.si;
-    return `<span class="tk ${s.dir} ${done ? 'done' : ''} ${now ? 'now' : ''} ${s.res || ''}"><bdi dir="ltr">${esc(s.tok)}</bdi>${syl[si] ? `<small dir="auto">${esc(si === ln.length - 1 ? syl.slice(si).join(' ') : syl[si]).replace(/_/g, '')}</small>` : ''}</span>`;
+    // In tempo mode a bar fills the current note for as long as it should sound.
+    const q = now && R.on ? R.seq[R.cur] : null;
+    const fill = q && q.st === s ? `;--dur:${Math.round(q.len * R.ms)}ms;--delay:${Math.round(R.t0 + q.beat * R.ms - performance.now())}ms` : '';
+    return `<span class="tk ${s.dir} ${done ? 'done' : ''} ${now ? 'now' : ''} ${fill ? 'fill' : ''} ${s.res || ''}" style="--b:${s.beats || 1}${fill}"><bdi dir="ltr">${esc(s.tok)}</bdi>${syl[si] ? `<small dir="auto">${esc(si === ln.length - 1 ? syl.slice(si).join(' ') : syl[si]).replace(/_/g, '')}</small>` : ''}</span>${restBox(s.rest)}`;
   }).join('')}</div>`; }).join('') || '<div class="small" dir="rtl">אין עדיין צעדים בתרגיל הזה</div>';
   const ex = EXERCISES.find((e) => e.id === P.ex);
   $('#standInfo').textContent = `${ex ? ex.name : ''} · שורה ${Math.min(P.li + 1, P.lines.length)} מתוך ${P.lines.length}${easy ? ' · סלחני' : ''}${loopLine ? ' · חזרה על שורה' : ''}`;
@@ -1150,8 +1202,8 @@ function checkMine() {
 }
 
 // ------------------------------------------------------------------ tempo practice
-// Every step is one beat, with a free beat between lines. The tab moves on by
-// itself; each step is just marked as hit or missed.
+// A step lasts its length in beats; without lengths it is one beat, with a free
+// beat between lines. The tab moves on by itself; each step is just marked as hit or missed.
 const LATENCY = 120; // ms from blowing until the note is detected
 let flow = LS.get('harp-flow', 'wait') === 'tempo' ? 'tempo' : 'wait';
 const R = { on: false, raf: 0, t0: 0, ms: 0, seq: [], beat: -99, cur: -1, mic: false };
@@ -1166,8 +1218,12 @@ function tempoStart(said = '') {
   R.seq = [];
   P.lines.forEach((ln, li) => {
     if (li < P.li || (loopLine && li > P.li)) return;
-    ln.forEach((st, si) => R.seq.push({ st, li, si, beat: b++ }));
-    b++;
+    ln.forEach((st, si) => {
+      const len = st.beats || 1;
+      R.seq.push({ st, li, si, beat: b, len });
+      b += len + (st.rest || 0);
+    });
+    if (!ln.some((st) => st.beats)) b++;
   });
   R.t0 = performance.now() + 4 * R.ms; // four beats to get ready
   Object.assign(R, { on: true, beat: -99, cur: -1, mic: !!an });
@@ -1183,7 +1239,7 @@ function stopTempo() {
   $('#beat').classList.remove('on');
 }
 
-const windowOf = (q) => [R.t0 + q.beat * R.ms + LATENCY - 80, R.t0 + (q.beat + 1) * R.ms + LATENCY + 80];
+const windowOf = (q) => [R.t0 + q.beat * R.ms + LATENCY - 80, R.t0 + (q.beat + q.len) * R.ms + LATENCY + 80];
 
 function tempoHear(r, now) {
   if (!R.on) return;
@@ -1218,7 +1274,7 @@ function tempoTick() {
   for (const q of R.seq) {
     if (!q.st.res && R.mic && now > windowOf(q)[1]) { q.st.res = 'miss'; changed = true; if (visit) { countError(q.st); q.st.counted = false; } }
   }
-  const i = R.seq.findIndex((q) => now < R.t0 + (q.beat + 1) * R.ms);
+  const i = R.seq.findIndex((q) => now < R.t0 + (q.beat + q.len) * R.ms);
   if (i >= 0 && i !== R.cur) { R.cur = i; P.li = R.seq[i].li; P.si = R.seq[i].si; changed = true; }
   if (now > windowOf(R.seq[R.seq.length - 1])[1]) { tempoEnd(); return; }
   if (changed) { renderTab(); paint(); }
@@ -1462,7 +1518,7 @@ function applySongs() {
   drafts = list.filter((s) => s.status === 'draft');
   EXERCISES.splice(EXERCISES.findIndex((e) => e.gen), 0, ...list.filter((s) => s.status === 'published').map((s) => ({
     id: s.id, external: true, song: true, level: s.difficulty, name: s.title, tab: songText(s), syllables: s.syllables,
-    artist: s.artist, key: s.harmonicaKey, addedBy: s.addedBy, sourceUrl: s.sourceUrl, sourceLabel: s.sourceLabel, createdAt: s.createdAt,
+    beats: s.beats, artist: s.artist, key: s.harmonicaKey, addedBy: s.addedBy, sourceUrl: s.sourceUrl, sourceLabel: s.sourceLabel, createdAt: s.createdAt,
   })));
 }
 
@@ -1513,10 +1569,8 @@ function renderDrafts() {
   box.hidden = filter === 'drills' || !drafts.length;
   if (box.hidden) { box.innerHTML = ''; return; }
   box.innerHTML = '<h2>ממתינים לאישור</h2>' + drafts.map((s) => {
-    let i = 0;
-    const lines = parseTab(songText(s), base).map((ln) => `<div class="tline" dir="${/[\u0590-\u05FF]/.test((s.syllables || []).join('')) ? 'rtl' : 'ltr'}">${ln.map((st) => {
-      const syl = s.syllables && s.syllables[i++];
-      return `<span class="tk ${st.dir || ''}"><bdi dir="ltr">${esc(st.tok)}</bdi>${syl ? `<small dir="auto">${esc(syl)}</small>` : ''}</span>`;
+    const lines = timedLines(songText(s), base, s.beats, s.syllables).map((ln) => `<div class="tline ${s.beats ? 'timed' : ''}" dir="${/[\u0590-\u05FF]/.test((s.syllables || []).join('')) ? 'rtl' : 'ltr'}">${ln.map((st) => {
+      return `<span class="tk ${st.dir}" style="--b:${st.beats || 1}"><bdi dir="ltr">${esc(st.tok)}</bdi>${st.syl ? `<small dir="auto">${esc(st.syl)}</small>` : ''}</span>${restBox(st.rest)}`;
     }).join('')}</div>`).join('');
     return `<article class="card"><b><bdi>${esc(s.title)}</bdi></b>
       <div class="small">${s.artist ? `<bdi>${esc(s.artist)}</bdi> · ` : ''}${LEVELS[s.difficulty]} · מפוחית <bdi>${esc(s.harmonicaKey)}</bdi> · ${credit(s)}</div>
@@ -1759,9 +1813,11 @@ function playLine() {
   if (!line) return;
   ensureAC();
   stopPlayback();
-  const dur = 0.42, gap = 0.07, start = ac.currentTime + 0.08;
+  // A song with note lengths plays its rhythm, at the tempo slider's speed.
+  const beat = 60 / +$('#bpm').value, start = ac.currentTime + 0.08;
   let t = start;
   for (const s of line) {
+    const dur = s.beats ? s.beats * beat - 0.05 : 0.42, gap = s.beats ? 0.05 + (s.rest || 0) * beat : 0.07 + (s.rest ? s.rest * 0.49 : 0);
     const notes = s.type === 'note' ? [s.midi] : s.holes.map((h) => base + LAYOUT[s.dir][h - 1]);
     for (const m of notes) voice(freqOf(m, a4), t, dur, 1 / Math.sqrt(notes.length));
     const lit = litOf(stepAsResult(s));
@@ -1989,7 +2045,7 @@ function init() {
   applySongs();
   buildOptions();
   $('#ex').onchange = (e) => { stopPlayback(); loadExercise(e.target.value); };
-  $('#mytab').oninput = (e) => { LS.set('harp-mytab', e.target.value); checkMine(); P.lines = parseTab(e.target.value, base).map((ln) => ln.filter((s) => s.ok)).filter((ln) => ln.length); restart(0); };
+  $('#mytab').oninput = (e) => { LS.set('harp-mytab', e.target.value); checkMine(); P.lines = timedLines(e.target.value, base); restart(0); };
   $('#words').oninput = (e) => { LS.set('harp-words-' + P.ex, e.target.value.trim() ? e.target.value : ''); renderTab(); };
   $('#mic').onclick = () => (an ? stopMic() : startMic());
   $('#play').onclick = playLine;
